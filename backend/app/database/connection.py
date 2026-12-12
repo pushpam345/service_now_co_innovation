@@ -1,10 +1,19 @@
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
-import json
 import sqlite3
 
 from app.core.config import settings
 from app.core.security import hash_password
+from app.database.base import Base
+from app.database.session import SessionLocal, build_engine
+from app.models import (
+    Department,
+    Notification,
+    SLAPolicy,
+    Ticket,
+    TicketUpdate,
+    User,
+)
 
 SEED_DEPARTMENTS = [
     ("academic_affairs", "Academic Affairs", "Academic", "Coursework, attendance, exams, and study advising", 2),
@@ -27,319 +36,256 @@ SEED_SLAS = [
 ]
 
 
-@contextmanager
-def get_db():
-    conn = sqlite3.connect(settings.DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    try:
-        yield conn
-    finally:
-        conn.close()
-
-
 def _days_ago(days: int, hour: int = 10) -> str:
     dt = datetime.now(timezone.utc) - timedelta(days=days)
     dt = dt.replace(hour=hour, minute=20, second=0, microsecond=0)
     return dt.isoformat()
 
 
+class _QueryAdapter:
+    """
+    Lightweight database connection helper wrapping SQLAlchemy Engine so existing
+    SQL-based route handlers work transparently on both PostgreSQL (Supabase/Neon)
+    and SQLite without raw sqlite3 lock-in.
+    """
+
+    def __init__(self, db_session):
+        self._session = db_session
+        self._dialect = db_session.bind.dialect.name
+
+    def _adapt_sql(self, sql: str) -> tuple[str, dict | None]:
+        return sql, None
+
+    def execute(self, sql: str, params=()):
+        # Convert qmark (?) placeholders to SQLAlchemy bind params (:p0, :p1, ...)
+        from sqlalchemy import text
+
+        if params:
+            parts = sql.split("?")
+            rebuilt = []
+            bind_dict = {}
+            for idx, part in enumerate(parts[:-1]):
+                rebuilt.append(part)
+                key = f"p{idx}"
+                rebuilt.append(f":{key}")
+                bind_dict[key] = params[idx]
+            rebuilt.append(parts[-1])
+            final_sql = "".join(rebuilt)
+            res = self._session.execute(text(final_sql), bind_dict)
+        else:
+            res = self._session.execute(text(sql))
+        return _ResultWrapper(res)
+
+    def commit(self):
+        self._session.commit()
+
+
+class _ResultWrapper:
+    def __init__(self, sa_result):
+        self._res = sa_result
+        self.rowcount = sa_result.rowcount
+        self.lastrowid = getattr(sa_result, "lastrowid", None)
+
+    def fetchone(self):
+        row = self._res.mappings().first()
+        return _RowProxy(dict(row)) if row is not None else None
+
+    def fetchall(self):
+        return [_RowProxy(dict(r)) for r in self._res.mappings().all()]
+
+
+class _RowProxy(dict):
+    """Supports both dict['col'] and tuple-index row[0] access."""
+
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return list(self.values())[key]
+        return super().__getitem__(key)
+
+
+_ENGINE_CACHE: dict[str, object] = {}
+
+
+def _active_engine():
+    # Always honor dynamic settings.DATABASE_URL or settings.DB_PATH updates in tests
+    url = settings.DATABASE_URL
+    if str(settings.DB_PATH) != str(getattr(settings, "_DEFAULT_DB_PATH", settings.DB_PATH)) and url.startswith("sqlite"):
+        url = f"sqlite:///{settings.DB_PATH.as_posix()}"
+    if url not in _ENGINE_CACHE:
+        _ENGINE_CACHE[url] = build_engine(url)
+    return _ENGINE_CACHE[url]
+
+
+@contextmanager
+def get_db():
+    eng = _active_engine()
+    session = SessionLocal(bind=eng)
+    adapter = _QueryAdapter(session)
+    try:
+        yield adapter
+    finally:
+        session.close()
+
+
 def init_db() -> None:
-    with get_db() as conn:
-        conn.executescript(
-            """
-            CREATE TABLE IF NOT EXISTS users (
-                id TEXT PRIMARY KEY,
-                name TEXT NOT NULL,
-                email TEXT UNIQUE NOT NULL,
-                password_hash TEXT NOT NULL,
-                role TEXT NOT NULL CHECK(role IN ('STUDENT', 'STAFF', 'ADMIN')),
-                student_id TEXT,
-                programme TEXT,
-                year TEXT,
-                department TEXT,
-                department_key TEXT,
-                staff_title TEXT,
-                phone TEXT DEFAULT '',
-                is_active INTEGER NOT NULL DEFAULT 1,
-                created_at TEXT NOT NULL
-            );
+    eng = _active_engine()
+    Base.metadata.create_all(bind=eng)
+    now = datetime.now(timezone.utc).isoformat()
 
-            CREATE TABLE IF NOT EXISTS departments (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                key TEXT UNIQUE NOT NULL,
-                name TEXT NOT NULL,
-                category TEXT NOT NULL,
-                description TEXT NOT NULL,
-                wait_days INTEGER NOT NULL DEFAULT 1,
-                is_active INTEGER NOT NULL DEFAULT 1,
-                created_at TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS sla_policies (
-                priority TEXT PRIMARY KEY,
-                response_hours INTEGER NOT NULL,
-                resolution_hours INTEGER NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS tickets (
-                id TEXT PRIMARY KEY,
-                ticket_id TEXT UNIQUE NOT NULL,
-                submission_group_id TEXT,
-                student_user_id TEXT NOT NULL,
-                title TEXT NOT NULL,
-                summary TEXT NOT NULL,
-                description TEXT NOT NULL,
-                category TEXT NOT NULL,
-                subcategory TEXT,
-                priority TEXT NOT NULL,
-                status TEXT NOT NULL,
-                department TEXT NOT NULL,
-                department_key TEXT NOT NULL,
-                assigned_staff_id TEXT,
-                assigned_staff TEXT,
-                resolution TEXT,
-                sla_due_at TEXT,
-                created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL,
-                FOREIGN KEY (student_user_id) REFERENCES users(id)
-            );
-
-            CREATE TABLE IF NOT EXISTS ai_predictions (
-                id TEXT PRIMARY KEY,
-                ticket_id TEXT NOT NULL,
-                category TEXT NOT NULL,
-                subcategory TEXT,
-                priority_recommendation TEXT NOT NULL,
-                confidence REAL,
-                recommended_department_key TEXT NOT NULL,
-                evidence_json TEXT NOT NULL,
-                requires_human_review INTEGER NOT NULL DEFAULT 0,
-                analysis_mode TEXT NOT NULL DEFAULT 'llm',
-                created_at TEXT NOT NULL,
-                FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE
-            );
-
-            CREATE TABLE IF NOT EXISTS ticket_updates (
-                id TEXT PRIMARY KEY,
-                ticket_id TEXT NOT NULL,
-                title TEXT NOT NULL,
-                message TEXT NOT NULL,
-                actor TEXT NOT NULL,
-                old_status TEXT,
-                new_status TEXT,
-                kind TEXT NOT NULL DEFAULT 'update',
-                created_at TEXT NOT NULL,
-                FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE
-            );
-
-            CREATE TABLE IF NOT EXISTS notifications (
-                id TEXT PRIMARY KEY,
-                user_id TEXT NOT NULL,
-                title TEXT NOT NULL,
-                body TEXT NOT NULL,
-                ticket_id TEXT,
-                is_read INTEGER NOT NULL DEFAULT 0,
-                type TEXT NOT NULL DEFAULT 'update',
-                created_at TEXT NOT NULL,
-                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-            );
-
-            CREATE TABLE IF NOT EXISTS feedback (
-                id TEXT PRIMARY KEY,
-                ticket_id TEXT NOT NULL,
-                student_user_id TEXT NOT NULL,
-                rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),
-                comment TEXT DEFAULT '',
-                created_at TEXT NOT NULL,
-                FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE
-            );
-            """
-        )
-
-        now = datetime.now(timezone.utc).isoformat()
-
-        # Seed departments
+    with SessionLocal(bind=eng) as db:
         for key, name, category, desc, wait_days in SEED_DEPARTMENTS:
-            conn.execute(
-                """
-                INSERT OR IGNORE INTO departments (key, name, category, description, wait_days, is_active, created_at)
-                VALUES (?, ?, ?, ?, ?, 1, ?)
-                """,
-                (key, name, category, desc, wait_days, now),
-            )
+            if not db.query(Department).filter_by(key=key).first():
+                db.add(
+                    Department(
+                        key=key,
+                        name=name,
+                        category=category,
+                        description=desc,
+                        wait_days=wait_days,
+                        is_active=True,
+                        created_at=now,
+                    )
+                )
 
-        # Seed SLA policies
         for priority, resp_h, res_h in SEED_SLAS:
-            conn.execute(
-                """
-                INSERT OR IGNORE INTO sla_policies (priority, response_hours, resolution_hours)
-                VALUES (?, ?, ?)
-                """,
-                (priority, resp_h, res_h),
-            )
+            if not db.query(SLAPolicy).filter_by(priority=priority).first():
+                db.add(
+                    SLAPolicy(
+                        priority=priority,
+                        response_hours=resp_h,
+                        resolution_hours=res_h,
+                    )
+                )
 
-        # Seed demo users matching frontend/src/utils/constants.js
         demo_users = [
-            (
-                "student-demo-001",
-                "Student User",
-                "student@unicare.edu",
-                hash_password("Student@123"),
-                "STUDENT",
-                "STU-2026-001",
-                "B.E. Computer Science and Engineering",
-                "3rd year",
-                "Computer Science",
-                None,
-                None,
+            User(
+                id="student-demo-001",
+                name="Student User",
+                email="student@unicare.edu",
+                password_hash=hash_password("Student@123"),
+                role="STUDENT",
+                student_id="STU-2026-001",
+                programme="B.E. Computer Science and Engineering",
+                year="3rd year",
+                department="Computer Science",
+                department_key=None,
+                staff_title=None,
+                phone="",
+                is_active=True,
+                created_at=now,
             ),
-            (
-                "staff-demo-001",
-                "Finance Support Desk",
-                "staff@unicare.edu",
-                hash_password("Staff@123"),
-                "STAFF",
-                None,
-                None,
-                None,
-                "Finance Office",
-                "finance",
-                "Student Support Officer",
+            User(
+                id="staff-demo-001",
+                name="Finance Support Desk",
+                email="staff@unicare.edu",
+                password_hash=hash_password("Staff@123"),
+                role="STAFF",
+                department="Finance Office",
+                department_key="finance",
+                staff_title="Student Support Officer",
+                phone="",
+                is_active=True,
+                created_at=now,
             ),
-            (
-                "admin-demo-001",
-                "UniCare Administrator",
-                "admin@unicare.edu",
-                hash_password("Admin@123"),
-                "ADMIN",
-                None,
-                None,
-                None,
-                "Student Services",
-                None,
-                "System Administrator",
+            User(
+                id="admin-demo-001",
+                name="UniCare Administrator",
+                email="admin@unicare.edu",
+                password_hash=hash_password("Admin@123"),
+                role="ADMIN",
+                department="Student Services",
+                department_key=None,
+                staff_title="System Administrator",
+                phone="",
+                is_active=True,
+                created_at=now,
             ),
         ]
-        for user in demo_users:
-            conn.execute(
-                """
-                INSERT OR IGNORE INTO users (
-                    id, name, email, password_hash, role, student_id, programme,
-                    year, department, department_key, staff_title, phone, is_active, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', 1, ?)
-                """,
-                (*user, now),
-            )
+        for u in demo_users:
+            if not db.query(User).filter_by(id=u.id).first():
+                db.add(u)
 
-        # Seed initial demo tickets only if tickets table is empty
-        ticket_count = conn.execute("SELECT COUNT(*) FROM tickets").fetchone()[0]
-        if ticket_count == 0:
-            demo_tickets = [
-                (
-                    "ticket-demo-248",
-                    "UNI-2026-0248",
-                    "seed-group-1",
-                    "student-demo-001",
-                    "Scholarship credit not reflected",
-                    "The semester scholarship amount has not appeared in the student account.",
-                    "My scholarship amount for this semester has not been credited yet. I would appreciate an update on the expected process.",
-                    "Financial",
-                    "scholarship_delay",
-                    "HIGH",
-                    "IN_PROGRESS",
-                    "Finance Office",
-                    "finance",
-                    "staff-demo-001",
-                    "Finance Support Desk",
-                    None,
-                    _days_ago(4, 11),
-                    _days_ago(1, 14),
+        db.flush()
+
+        if db.query(Ticket).count() == 0:
+            db.add_all([
+                Ticket(
+                    id="ticket-demo-248",
+                    ticket_id="UNI-2026-0248",
+                    submission_group_id="seed-group-1",
+                    student_user_id="student-demo-001",
+                    title="Scholarship credit not reflected",
+                    summary="The semester scholarship amount has not appeared in the student account.",
+                    description="My scholarship amount for this semester has not been credited yet. I would appreciate an update on the expected process.",
+                    category="Financial",
+                    subcategory="scholarship_delay",
+                    priority="HIGH",
+                    status="IN_PROGRESS",
+                    department="Finance Office",
+                    department_key="finance",
+                    assigned_staff_id="staff-demo-001",
+                    assigned_staff="Finance Support Desk",
+                    resolution=None,
+                    created_at=_days_ago(4, 11),
+                    updated_at=_days_ago(1, 14),
                 ),
-                (
-                    "ticket-demo-231",
-                    "UNI-2026-0231",
-                    "seed-group-2",
-                    "student-demo-001",
-                    "Unable to access exam registration",
-                    "The examination registration page is not allowing the student to proceed.",
-                    "I am unable to complete my examination registration because the portal keeps showing a blocked status.",
-                    "Academic",
-                    "exam_registration",
-                    "HIGH",
-                    "WAITING_FOR_STUDENT",
-                    "Academic Affairs",
-                    "academic_affairs",
-                    None,
-                    "Academic Support Desk",
-                    None,
-                    _days_ago(7, 13),
-                    _days_ago(2, 16),
+                Ticket(
+                    id="ticket-demo-231",
+                    ticket_id="UNI-2026-0231",
+                    submission_group_id="seed-group-2",
+                    student_user_id="student-demo-001",
+                    title="Unable to access exam registration",
+                    summary="The examination registration page is not allowing the student to proceed.",
+                    description="I am unable to complete my examination registration because the portal keeps showing a blocked status.",
+                    category="Academic",
+                    subcategory="exam_registration",
+                    priority="HIGH",
+                    status="WAITING_FOR_STUDENT",
+                    department="Academic Affairs",
+                    department_key="academic_affairs",
+                    assigned_staff_id=None,
+                    assigned_staff="Academic Support Desk",
+                    resolution=None,
+                    created_at=_days_ago(7, 13),
+                    updated_at=_days_ago(2, 16),
                 ),
-                (
-                    "ticket-demo-198",
-                    "UNI-2026-0198",
-                    "seed-group-3",
-                    "student-demo-001",
-                    "Update student profile details",
-                    "A correction to the student profile information was requested.",
-                    "I noticed an incorrect detail in my student profile and requested a correction.",
-                    "General",
-                    "profile_correction",
-                    "LOW",
-                    "RESOLVED",
-                    "Student Support",
-                    "student_support",
-                    None,
-                    "Student Services",
-                    "The profile detail was corrected. Please check your student profile and contact Student Support if anything still looks incorrect.",
-                    _days_ago(16, 10),
-                    _days_ago(9, 12),
+                Ticket(
+                    id="ticket-demo-198",
+                    ticket_id="UNI-2026-0198",
+                    submission_group_id="seed-group-3",
+                    student_user_id="student-demo-001",
+                    title="Update student profile details",
+                    summary="A correction to the student profile information was requested.",
+                    description="I noticed an incorrect detail in my student profile and requested a correction.",
+                    category="General",
+                    subcategory="profile_correction",
+                    priority="LOW",
+                    status="RESOLVED",
+                    department="Student Support",
+                    department_key="student_support",
+                    assigned_staff_id=None,
+                    assigned_staff="Student Services",
+                    resolution="The profile detail was corrected. Please check your student profile and contact Student Support if anything still looks incorrect.",
+                    created_at=_days_ago(16, 10),
+                    updated_at=_days_ago(9, 12),
                 ),
-            ]
-            for t in demo_tickets:
-                conn.execute(
-                    """
-                    INSERT INTO tickets (
-                        id, ticket_id, submission_group_id, student_user_id, title,
-                        summary, description, category, subcategory, priority, status,
-                        department, department_key, assigned_staff_id, assigned_staff,
-                        resolution, created_at, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    t,
-                )
+            ])
+            db.flush()
 
-            seed_updates = [
-                ("u248-1", "ticket-demo-248", "Concern submitted", "Your concern was received and recorded.", "You", None, "OPEN", "created", _days_ago(4, 11)),
-                ("u248-2", "ticket-demo-248", "Assigned to Finance Office", "Your request has been routed to the Finance Office.", "UniCare routing", "OPEN", "ASSIGNED", "assigned", _days_ago(3, 9)),
-                ("u248-3", "ticket-demo-248", "Review in progress", "The team is checking the scholarship disbursement record.", "Finance Support Desk", "ASSIGNED", "IN_PROGRESS", "update", _days_ago(1, 14)),
-                ("u231-1", "ticket-demo-231", "Concern submitted", "Your concern was received and recorded.", "You", None, "OPEN", "created", _days_ago(7, 13)),
-                ("u231-2", "ticket-demo-231", "More information requested", "Please share a screenshot or the exact message shown on the registration page.", "Academic Support Desk", "IN_PROGRESS", "WAITING_FOR_STUDENT", "request", _days_ago(2, 16)),
-                ("u198-1", "ticket-demo-198", "Concern submitted", "Your concern was received and recorded.", "You", None, "OPEN", "created", _days_ago(16, 10)),
-                ("u198-2", "ticket-demo-198", "Correction completed", "The requested profile correction has been completed. Please review your profile.", "Student Services", "IN_PROGRESS", "RESOLVED", "resolved", _days_ago(9, 12)),
-            ]
-            for u in seed_updates:
-                conn.execute(
-                    """
-                    INSERT INTO ticket_updates (id, ticket_id, title, message, actor, old_status, new_status, kind, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    u,
-                )
+            db.add_all([
+                TicketUpdate(id="u248-1", ticket_id="ticket-demo-248", title="Concern submitted", message="Your concern was received and recorded.", actor="You", old_status=None, new_status="OPEN", kind="created", created_at=_days_ago(4, 11)),
+                TicketUpdate(id="u248-2", ticket_id="ticket-demo-248", title="Assigned to Finance Office", message="Your request has been routed to the Finance Office.", actor="UniCare routing", old_status="OPEN", new_status="ASSIGNED", kind="assigned", created_at=_days_ago(3, 9)),
+                TicketUpdate(id="u248-3", ticket_id="ticket-demo-248", title="Review in progress", message="The team is checking the scholarship disbursement record.", actor="Finance Support Desk", old_status="ASSIGNED", new_status="IN_PROGRESS", kind="update", created_at=_days_ago(1, 14)),
+                TicketUpdate(id="u231-1", ticket_id="ticket-demo-231", title="Concern submitted", message="Your concern was received and recorded.", actor="You", old_status=None, new_status="OPEN", kind="created", created_at=_days_ago(7, 13)),
+                TicketUpdate(id="u231-2", ticket_id="ticket-demo-231", title="More information requested", message="Please share a screenshot or the exact message shown on the registration page.", actor="Academic Support Desk", old_status="IN_PROGRESS", new_status="WAITING_FOR_STUDENT", kind="request", created_at=_days_ago(2, 16)),
+                TicketUpdate(id="u198-1", ticket_id="ticket-demo-198", title="Concern submitted", message="Your concern was received and recorded.", actor="You", old_status=None, new_status="OPEN", kind="created", created_at=_days_ago(16, 10)),
+                TicketUpdate(id="u198-2", ticket_id="ticket-demo-198", title="Correction completed", message="The requested profile correction has been completed. Please review your profile.", actor="Student Services", old_status="IN_PROGRESS", new_status="RESOLVED", kind="resolved", created_at=_days_ago(9, 12)),
+            ])
 
-            seed_notifs = [
-                ("notification-1", "student-demo-001", "A team is reviewing your concern", "Your scholarship request has moved to In progress.", "UNI-2026-0248", 0, "update", _days_ago(1, 14)),
-                ("notification-2", "student-demo-001", "A response is needed from you", "Academic Support has requested more information about your exam registration.", "UNI-2026-0231", 0, "request", _days_ago(2, 16)),
-                ("notification-3", "student-demo-001", "Your request was resolved", "Your student profile correction has been completed.", "UNI-2026-0198", 1, "resolved", _days_ago(9, 12)),
-            ]
-            for n in seed_notifs:
-                conn.execute(
-                    """
-                    INSERT INTO notifications (id, user_id, title, body, ticket_id, is_read, type, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    n,
-                )
+            db.add_all([
+                Notification(id="notification-1", user_id="student-demo-001", title="A team is reviewing your concern", body="Your scholarship request has moved to In progress.", ticket_id="UNI-2026-0248", is_read=False, type="update", created_at=_days_ago(1, 14)),
+                Notification(id="notification-2", user_id="student-demo-001", title="A response is needed from you", body="Academic Support has requested more information about your exam registration.", ticket_id="UNI-2026-0231", is_read=False, type="request", created_at=_days_ago(2, 16)),
+                Notification(id="notification-3", user_id="student-demo-001", title="Your request was resolved", body="Your student profile correction has been completed.", ticket_id="UNI-2026-0198", is_read=True, type="resolved", created_at=_days_ago(9, 12)),
+            ])
 
-        conn.commit()
+        db.commit()

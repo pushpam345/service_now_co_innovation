@@ -41,7 +41,7 @@ def mark_notification_read(
 ):
     with get_db() as conn:
         cur = conn.execute(
-            "UPDATE notifications SET is_read = 1 WHERE id = ? AND user_id = ?",
+            "UPDATE notifications SET is_read = true WHERE id = ? AND user_id = ?",
             (notification_id, current_user["id"]),
         )
         conn.commit()

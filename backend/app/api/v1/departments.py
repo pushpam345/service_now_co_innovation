@@ -12,7 +12,7 @@ router = APIRouter(prefix="/api/departments", tags=["Departments"])
 def list_departments():
     with get_db() as conn:
         depts = conn.execute(
-            "SELECT * FROM departments WHERE is_active = 1 ORDER BY id ASC"
+            "SELECT * FROM departments WHERE is_active = true ORDER BY id ASC"
         ).fetchall()
         counts = dict(
             conn.execute(
@@ -55,10 +55,10 @@ def create_department(
             raise HTTPException(
                 status_code=400, detail="Department key already exists."
             )
-        cur = conn.execute(
+        conn.execute(
             """
             INSERT INTO departments (key, name, category, description, wait_days, is_active, created_at)
-            VALUES (?, ?, ?, ?, ?, 1, ?)
+            VALUES (?, ?, ?, ?, ?, true, ?)
             """,
             (
                 payload.key.strip(),
@@ -71,7 +71,7 @@ def create_department(
         )
         conn.commit()
         row = conn.execute(
-            "SELECT * FROM departments WHERE id = ?", (cur.lastrowid,)
+            "SELECT * FROM departments WHERE key = ?", (payload.key.strip(),)
         ).fetchone()
     return dict(row)
 
@@ -90,7 +90,7 @@ def update_department(
     values = []
     for key in ("name", "category", "description", "wait_days", "is_active"):
         if key in updates and updates[key] is not None:
-            val = int(updates[key]) if key == "is_active" else updates[key]
+            val = bool(updates[key]) if key == "is_active" else updates[key]
             clauses.append(f"{key} = ?")
             values.append(val)
 

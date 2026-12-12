@@ -1,7 +1,8 @@
 # UniCare AI — Database Schema
 
 **Owner:** Abdul Wasay (Student 2)  
-**Engine:** Zero-config relational SQLite (`backend/unicare_demo.db`) with foreign keys enabled (portable to PostgreSQL via `DATABASE_URL`).
+**ORM & Engine:** SQLAlchemy 2.0 (`backend/app/models/entities.py`, `backend/app/database/session.py`) supporting **PostgreSQL (Supabase / Neon)** via `DATABASE_URL` and automatic zero-config SQLite (`backend/unicare_demo.db`) for local development.  
+**PostgreSQL DDL:** `backend/app/migrations/001_initial_postgres_schema.sql`
 
 ## Tables
 

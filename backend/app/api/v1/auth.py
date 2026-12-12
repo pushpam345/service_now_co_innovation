@@ -16,7 +16,7 @@ def login(payload: LoginRequest):
     email = payload.email.strip().lower()
     with get_db() as conn:
         row = conn.execute(
-            "SELECT * FROM users WHERE lower(email) = ? AND is_active = 1",
+            "SELECT * FROM users WHERE lower(email) = ? AND is_active = true",
             (email,),
         ).fetchone()
 
@@ -62,7 +62,7 @@ def register(payload: RegisterRequest):
             INSERT INTO users (
                 id, name, email, password_hash, role, student_id, programme,
                 year, department, department_key, staff_title, phone, is_active, created_at
-            ) VALUES (?, ?, ?, ?, 'STUDENT', ?, ?, ?, 'Student', NULL, NULL, '', 1, ?)
+            ) VALUES (?, ?, ?, ?, 'STUDENT', ?, ?, ?, 'Student', NULL, NULL, '', true, ?)
             """,
             (
                 user_id,

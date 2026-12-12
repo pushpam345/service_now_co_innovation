@@ -43,7 +43,7 @@ def get_current_user(
 
     with get_db() as conn:
         row = conn.execute(
-            "SELECT * FROM users WHERE id = ? AND is_active = 1",
+            "SELECT * FROM users WHERE id = ? AND is_active = true",
             (payload["sub"],),
         ).fetchone()
 

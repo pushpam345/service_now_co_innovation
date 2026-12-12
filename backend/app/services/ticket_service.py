@@ -98,7 +98,7 @@ def create_ticket(payload: TicketCreateRequest, student_user: dict) -> dict:
 
     with get_db() as conn:
         dept = conn.execute(
-            "SELECT * FROM departments WHERE key = ? AND is_active = 1",
+            "SELECT * FROM departments WHERE key = ? AND is_active = true",
             (payload.department_key,),
         ).fetchone()
         if dept is None:
@@ -172,7 +172,7 @@ def create_ticket(payload: TicketCreateRequest, student_user: dict) -> dict:
                     pred.get("confidence"),
                     str(pred.get("recommended_department_key", dept["key"])),
                     json.dumps(pred.get("evidence", [])),
-                    1 if pred.get("requires_human_review") else 0,
+                    bool(pred.get("requires_human_review")),
                     str(pred.get("analysis_mode", "llm")),
                     now,
                 ),
@@ -189,7 +189,7 @@ def create_ticket(payload: TicketCreateRequest, student_user: dict) -> dict:
         conn.execute(
             """
             INSERT INTO notifications (id, user_id, title, body, ticket_id, is_read, type, created_at)
-            VALUES (?, ?, 'Your concern has been submitted', ?, ?, 0, 'created', ?)
+            VALUES (?, ?, 'Your concern has been submitted', ?, ?, false, 'created', ?)
             """,
             (
                 f"notif-{uuid4().hex[:10]}",
@@ -294,7 +294,7 @@ def assign_ticket_to_staff(ticket_identifier: str, staff_user: dict) -> dict | N
         conn.execute(
             """
             INSERT INTO notifications (id, user_id, title, body, ticket_id, is_read, type, created_at)
-            VALUES (?, ?, 'Your request has been assigned', ?, ?, 0, 'assigned', ?)
+            VALUES (?, ?, 'Your request has been assigned', ?, ?, false, 'assigned', ?)
             """,
             (
                 f"notif-{uuid4().hex[:10]}",
@@ -389,7 +389,7 @@ def add_ticket_update(
             conn.execute(
                 """
                 INSERT INTO notifications (id, user_id, title, body, ticket_id, is_read, type, created_at)
-                VALUES (?, ?, ?, ?, ?, 0, ?, ?)
+                VALUES (?, ?, ?, ?, ?, false, ?, ?)
                 """,
                 (
                     f"notif-{uuid4().hex[:10]}",
