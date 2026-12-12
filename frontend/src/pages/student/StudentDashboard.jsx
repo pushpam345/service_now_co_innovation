@@ -85,13 +85,13 @@ export default function StudentDashboard() {
     >
       <motion.div variants={itemVariants}>
         <PageHeading
-          eyebrow="YOUR STUDENT SPACE"
+          eyebrow="YOUR AI-POWERED STUDENT SPACE"
           title={`Good to see you, ${firstName}.`}
-          description="Whatever is on your mind, there's a way forward. Let's take it one step at a time."
+          description="Share what's happening in your own words. Our AI helps identify your concerns and guide them towards the right support."
         />
       </motion.div>
 
-      {/* Animated dashboard hero */}
+      {/* AI-powered dashboard hero */}
       <motion.section className="dashboard-hero" variants={itemVariants}>
         <motion.div
           className="dashboard-hero__copy"
@@ -112,7 +112,7 @@ export default function StudentDashboard() {
             }}
             transition={{ duration: 0.6 }}
           >
-            <span className="hero-spark">✳</span> A SUPPORT DESK THAT LISTENS
+            <span className="hero-spark">✳</span> AI-POWERED STUDENT SUPPORT
           </motion.span>
 
           <motion.h2
@@ -122,7 +122,7 @@ export default function StudentDashboard() {
             }}
             transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
           >
-            You don't need to know<br />which door to knock on.
+            One message.<br />Multiple concerns.<br />The right support.
           </motion.h2>
 
           <motion.p
@@ -132,7 +132,10 @@ export default function StudentDashboard() {
             }}
             transition={{ duration: 0.65 }}
           >
-            Tell us what's happening in your own words. UniCare helps organise the next step, while you stay in control.
+            Our AI analyses your message, detects separate concerns,
+            extracts relevant evidence and recommends the right
+            departments and priorities. You review every suggestion
+            before submitting.
           </motion.p>
 
           <motion.div
@@ -143,7 +146,7 @@ export default function StudentDashboard() {
             transition={{ type: 'spring', stiffness: 180, damping: 16 }}
           >
             <Link to="/app/submit" className="button button--light">
-              Share a concern <ArrowRight size={17} />
+              <Sparkles size={17} /> Analyse a concern <ArrowRight size={17} />
             </Link>
           </motion.div>
 
@@ -155,7 +158,7 @@ export default function StudentDashboard() {
             }}
             transition={{ duration: 0.8 }}
           >
-            <ShieldCheckMini /> Your concern is handled through a reviewable support process.
+            <ShieldCheckMini /> AI-assisted recommendations. You stay in control.
           </motion.span>
         </motion.div>
 
@@ -198,19 +201,19 @@ export default function StudentDashboard() {
             transition={{ duration: 24, repeat: Infinity, ease: 'linear' }}
           />
 
-          {/* Back floating card */}
+          {/* Back floating AI analysis card */}
           <motion.div
             className="art-card art-card--back"
             animate={{ y: [0, -12, 0], rotate: [-2, 0, -2] }}
             transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
           >
-            <span className="art-card__tiny">SUPPORT PATH</span>
+            <span className="art-card__tiny">AI ANALYSIS</span>
             <div className="art-line" />
             <div className="art-line art-line--short" />
             <div className="art-dots"><i /><i /><i /></div>
           </motion.div>
 
-          {/* Front floating card */}
+          {/* Front floating AI result card */}
           <motion.div
             className="art-card art-card--front"
             animate={{ y: [0, 9, 0], rotate: [0, 1.2, 0] }}
@@ -221,12 +224,12 @@ export default function StudentDashboard() {
               animate={{ scale: [1, 1.12, 1], rotate: [0, -8, 0] }}
               transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
             >
-              <HeartHandshake size={22} />
+              <Sparkles size={22} />
             </motion.span>
 
             <div>
-              <strong>One step at a time.</strong>
-              <small>We'll help you find your next step.</small>
+              <strong>Concerns identified.</strong>
+              <small>Evidence and recommendations prepared.</small>
             </div>
 
             <motion.span
@@ -299,9 +302,9 @@ export default function StudentDashboard() {
             <div className="empty-panel">
               <span className="empty-panel__icon"><MessageCircle size={21} /></span>
               <h3>Your requests will live here.</h3>
-              <p>Start by telling us what's happening. We'll help organise the next step.</p>
+              <p>Start by sharing a concern. Our AI will help identify and organise the support you need.</p>
               <Link to="/app/submit" className="button button--primary button--small">
-                Share your first concern <ArrowRight size={15} />
+                Analyse your first concern <ArrowRight size={15} />
               </Link>
             </div>
           )}
@@ -315,25 +318,34 @@ export default function StudentDashboard() {
           >
             <div className="path-card__heading">
               <span className="path-card__symbol"><Compass size={18} /></span>
-              <span className="eyebrow">A CLEARER WAY FORWARD</span>
+              <span className="eyebrow">HOW UNICARE USES AI</span>
             </div>
-            <h3>Support, without the runaround.</h3>
+            <h3>From your message to actionable support.</h3>
             <div className="support-steps">
               <div className="support-step">
                 <span>01</span>
-                <div><strong>Tell us</strong><small>Share the situation in your own words.</small></div>
+                <div>
+                  <strong>Analyse your message</strong>
+                  <small>Understand the situation described in your own words.</small>
+                </div>
               </div>
               <div className="support-step">
                 <span>02</span>
-                <div><strong>Review together</strong><small>Check the suggested concern and route.</small></div>
+                <div>
+                  <strong>Detect separate concerns</strong>
+                  <small>Classify concerns and extract relevant evidence.</small>
+                </div>
               </div>
               <div className="support-step">
                 <span>03</span>
-                <div><strong>Track progress</strong><small>See updates in one place.</small></div>
+                <div>
+                  <strong>Recommend the right support</strong>
+                  <small>Suggest departments and priority for your review.</small>
+                </div>
               </div>
             </div>
             <Link to="/app/submit" className="path-card__link">
-              Start a request <ArrowRight size={15} />
+              Try AI analysis <ArrowRight size={15} />
             </Link>
           </motion.div>
 
@@ -357,7 +369,7 @@ export default function StudentDashboard() {
       {/* Categories */}
       <motion.section className="category-strip" variants={itemVariants}>
         <div>
-          <p className="eyebrow">YOU CAN COME TO US ABOUT</p>
+          <p className="eyebrow">WHAT OUR AI CAN HELP IDENTIFY</p>
           <h2>Big concerns, small questions — all welcome.</h2>
         </div>
         <div className="category-tags">

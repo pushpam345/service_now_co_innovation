@@ -7,7 +7,6 @@ import {
   Check,
   CheckCircle2,
   CircleHelp,
-  Clock3,
   FileCheck2,
   Info,
   ShieldCheck,
@@ -54,6 +53,12 @@ export default function AIAnalysis() {
   const allSelected = selectedCount === concerns.length && concerns.length > 0;
   const result = pendingAnalysis?.result;
   const isDemo = result?.demo_mode === true;
+
+  const analysisMethod = {
+    llm: 'Gemini AI',
+    rule_fallback: 'Rule-based fallback',
+    safety_gateway: 'Safety review',
+  }[result?.analysis_mode] || 'Analysis engine';
 
   const selectedLabel = useMemo(
     () => selectedCount === 1 ? '1 concern selected' : `${selectedCount} concerns selected`,
@@ -141,9 +146,9 @@ export default function AIAnalysis() {
         transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
       >
         <PageHeading
-          eyebrow="STEP 02 · YOUR REVIEW"
-          title="Does this look right?"
-          description="We've organised what you shared. Take a moment to review the suggestions before anything is sent for support."
+          eyebrow="AI ANALYSIS · STEP 02"
+          title="Your analysis is ready."
+          description="UniCare has analysed your message, identified your concerns and prepared recommendations. Review the findings before submitting your requests."
           action={
             <Link to="/app/submit" className="back-link">
               <ArrowLeft size={15} /> Edit message
@@ -170,7 +175,7 @@ export default function AIAnalysis() {
 
       <div className="review-layout">
         <section className="review-main">
-          {/* Summary */}
+          {/* AI Analysis Summary */}
           <motion.div
             className="review-summary-card"
             initial={{ opacity: 0, y: 30, scale: 0.985 }}
@@ -196,9 +201,9 @@ export default function AIAnalysis() {
               </motion.span>
 
               <div>
-                <p className="eyebrow">YOUR MESSAGE, SUMMARISED</p>
+                <p className="eyebrow">AI-GENERATED ANALYSIS SUMMARY</p>
                 <span className="review-subtitle">
-                  A starting point for the support team
+                  Key insights extracted from your message
                 </span>
               </div>
 
@@ -217,12 +222,12 @@ export default function AIAnalysis() {
             </motion.p>
 
             <div className="review-summary-meta">
-              <span><Clock3 size={14} /> Submitted just now</span>
+              <span><Sparkles size={14} /> {analysisMethod}</span>
               <span><ShieldCheck size={14} /> You remain in control</span>
             </div>
           </motion.div>
 
-          {/* Concern heading */}
+          {/* AI Detection Results */}
           <motion.div
             className="section-heading section-heading--review"
             initial={{ opacity: 0, y: 20 }}
@@ -230,13 +235,14 @@ export default function AIAnalysis() {
             transition={{ delay: 0.3, duration: 0.65 }}
           >
             <div>
-              <p className="eyebrow">SUGGESTED CONCERNS</p>
+              <p className="eyebrow">AI DETECTION RESULTS</p>
               <h2>
-                {concerns.length} {concerns.length === 1 ? 'area' : 'areas'} identified
+                {concerns.length} {concerns.length === 1 ? 'concern' : 'concerns'} detected
               </h2>
               <p className="section-subcopy">
-                Select the concerns you'd like to send as requests. Each selected
-                concern becomes its own ticket.
+                The analysis identified these areas from your message. Review the
+                extracted evidence, suggested priority and recommended department.
+                Select the concerns you'd like to submit.
               </p>
             </div>
 
@@ -351,7 +357,7 @@ export default function AIAnalysis() {
                         animate={{ opacity: 1 }}
                         transition={{ delay: 0.35 + index * 0.12 }}
                       >
-                        <span>From your message</span>
+                        <span>Extracted evidence from your message</span>
                         {concern.evidence.map((phrase) => (
                           <q key={phrase}>{phrase}</q>
                         ))}
@@ -520,24 +526,24 @@ export default function AIAnalysis() {
             variants={staggerContainer}
           >
             <motion.p className="eyebrow" variants={revealUp}>
-              AFTER YOU CONFIRM
+              HOW THE AI ANALYSIS WORKS
             </motion.p>
 
             {[
               {
                 number: '01',
-                title: 'Separate requests',
-                description: 'Independent concerns are tracked separately.',
+                title: 'Concern detection',
+                description: 'The analysis identifies separate support needs.',
               },
               {
                 number: '02',
-                title: 'Support routing',
-                description: 'The suggested team receives the request.',
+                title: 'Evidence & recommendations',
+                description: 'Relevant phrases, priority and departments are identified.',
               },
               {
                 number: '03',
-                title: 'Progress updates',
-                description: 'Follow the request from My requests.',
+                title: 'Human confirmation',
+                description: 'You review and approve requests before submission.',
               },
             ].map((step) => (
               <motion.div
