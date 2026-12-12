@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.api.v1 import ai, analytics, auth, departments, notifications, tickets, users
 from app.core.config import settings
+from chatbot.api import router as chatbot_router
 from app.database.connection import init_db
 from referrals import (
     VALID_DEMO_STATUSES,
@@ -48,6 +49,7 @@ app.include_router(tickets.router)
 app.include_router(ai.router)
 app.include_router(notifications.router)
 app.include_router(analytics.router)
+app.include_router(chatbot_router)
 
 
 class TriageRequest(BaseModel):
