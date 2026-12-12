@@ -1,0 +1,113 @@
+
+{
+  "departments": [
+    {
+      "id": 1,
+      "name": "Academic Support Office",
+      "category": "academic",
+      "description": "Helps students with academic difficulties, attendance, assignments, and study planning.",
+      "services": ["Academic advising", "Attendance support", "Study planning", "Assignment assistance"],
+      "keywords": ["grades", "attendance", "exams", "assignments", "studies"],
+      "wait_days": 2
+    },
+    {
+      "id": 2,
+      "name": "Financial Aid Office",
+      "category": "financial",
+      "description": "Provides assistance with tuition fees, scholarships, and financial difficulties.",
+      "services": ["Scholarships", "Emergency financial assistance", "Fee payment guidance"],
+      "keywords": ["fees", "money", "scholarship", "tuition", "financial"],
+      "wait_days": 1
+    },
+    {
+      "id": 3,
+      "name": "Counselling and Mental Health",
+      "category": "wellbeing",
+      "description": "Provides professional counselling and mental health support.",
+      "services": ["Individual counselling", "Stress management", "Mental health consultations"],
+      "keywords": ["anxiety", "stress", "depression", "overwhelmed", "mental health"],
+      "wait_days": 21
+    },
+    {
+      "id": 4,
+      "name": "Student Wellbeing Centre",
+      "category": "wellbeing",
+      "description": "Provides general wellbeing guidance and non-clinical support.",
+      "services": ["Wellbeing check-ins", "Stress management workshops", "Support navigation"],
+      "keywords": ["wellbeing", "lonely", "overwhelmed", "support", "stress"],
+      "wait_days": 0
+    },
+    {
+      "id": 5,
+      "name": "Accommodation Office",
+      "category": "housing",
+      "description": "Helps students with hostel and accommodation-related concerns.",
+      "services": ["Hostel allocation", "Room changes", "Housing complaints"],
+      "keywords": ["hostel", "room", "housing", "roommate", "accommodation"],
+      "wait_days": 2
+    },
+    {
+      "id": 6,
+      "name": "Health Services",
+      "category": "physical_health",
+      "description": "Provides general medical consultations and physical health support.",
+      "services": ["Medical consultation", "General health guidance", "Medical referrals"],
+      "keywords": ["sick", "fever", "injury", "illness", "health"],
+      "wait_days": 1
+    },
+    {
+      "id": 7,
+      "name": "Accessibility Services",
+      "category": "accessibility",
+      "description": "Supports students who need accessibility arrangements and accommodations.",
+      "services": ["Accessibility accommodations", "Assistive technology", "Accessible learning support"],
+      "keywords": ["disability", "accessibility", "accommodation", "assistive"],
+      "wait_days": 3
+    },
+    {
+      "id": 8,
+      "name": "Student Grievance Cell",
+      "category": "grievance",
+      "description": "Handles student complaints, harassment concerns, and unfair treatment.",
+      "services": ["Grievance reporting", "Harassment complaints", "Conflict resolution"],
+      "keywords": ["harassment", "bullying", "discrimination", "complaint", "unfair"],
+      "wait_days": 1
+    },
+    {
+      "id": 9,
+      "name": "Career Development Centre",
+      "category": "career",
+      "description": "Helps students with internships, placements, and career planning.",
+      "services": ["Career counselling", "Resume review", "Internship guidance", "Placement preparation"],
+      "keywords": ["job", "internship", "placement", "career", "resume"],
+      "wait_days": 2
+    },
+    {
+      "id": 10,
+      "name": "International Student Office",
+      "category": "international",
+      "description": "Supports international students with visas, documentation, and adjustment.",
+      "services": ["Visa guidance", "Immigration documentation", "Cultural adjustment support"],
+      "keywords": ["visa", "immigration", "international", "passport"],
+      "wait_days": 2
+    },
+    {
+      "id": 11,
+      "name": "Peer Support Programme",
+      "category": "peer_support",
+      "description": "Connects students with trained peer mentors for non-clinical support.",
+      "services": ["Peer mentoring", "Student community support", "Social adjustment"],
+      "keywords": ["friends", "lonely", "isolated", "peer", "community"],
+      "wait_days": 1
+    },
+    {
+      "id": 12,
+      "name": "Student Affairs Office",
+      "category": "general",
+      "description": "Provides general student assistance and directs unresolved concerns to appropriate services.",
+      "services": ["General enquiries", "Student support coordination", "Administrative guidance"],
+      "keywords": ["help", "university", "administration", "student services"],
+      "wait_days": 1
+    }
+  ]
+}
