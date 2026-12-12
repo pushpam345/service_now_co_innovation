@@ -1,0 +1,128 @@
+import { useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import {
+  Activity, Bell, ChevronRight, CircleHelp, ClipboardList, LayoutDashboard,
+  LogOut, Menu, Plus, UserRound, X,
+} from 'lucide-react';
+import BrandMark from '../common/BrandMark';
+import { useAuth } from '../../context/AuthContext';
+import { useAppData } from '../../context/AppDataContext';
+import { initials } from '../../utils/format';
+
+const primaryLinks = [
+  { to: '/app/dashboard', label: 'Overview', icon: LayoutDashboard },
+  { to: '/app/submit', label: 'Tell us what happened', icon: Plus, accent: true },
+  { to: '/app/tickets', label: 'My requests', icon: ClipboardList },
+  { to: '/app/notifications', label: 'Updates', icon: Bell, badge: true },
+];
+
+const accountLinks = [
+  { to: '/app/profile', label: 'My profile', icon: UserRound },
+];
+
+function SidebarContent({ onNavigate }) {
+  const { user, signOut } = useAuth();
+  const { unreadCount } = useAppData();
+  const navigate = useNavigate();
+
+  const handleSignOut = () => {
+    signOut();
+    navigate('/login', { replace: true });
+  };
+
+  return (
+    <>
+      <div className="sidebar__brand"><BrandMark /></div>
+      <div className="sidebar__campus">
+        <span className="campus-mark">R</span>
+        <span><strong>Student services</strong><small>Campus support desk</small></span>
+        <ChevronRight size={15} className="campus-chevron" />
+      </div>
+
+      <nav className="sidebar-nav" aria-label="Student navigation">
+        <p className="sidebar-label">YOUR SPACE</p>
+        {primaryLinks.map(({ to, label, icon: Icon, accent, badge }) => (
+          <NavLink key={to} to={to} onClick={onNavigate} className={({ isActive }) => `sidebar-link ${isActive ? 'is-active' : ''} ${accent ? 'sidebar-link--accent' : ''}`}>
+            <Icon size={18} strokeWidth={1.8} />
+            <span>{label}</span>
+            {badge && unreadCount > 0 && <span className="nav-count">{unreadCount}</span>}
+          </NavLink>
+        ))}
+
+        <p className="sidebar-label sidebar-label--spaced">ACCOUNT</p>
+        {accountLinks.map(({ to, label, icon: Icon }) => (
+          <NavLink key={to} to={to} onClick={onNavigate} className={({ isActive }) => `sidebar-link ${isActive ? 'is-active' : ''}`}>
+            <Icon size={18} strokeWidth={1.8} /><span>{label}</span>
+          </NavLink>
+        ))}
+      </nav>
+
+      <div className="sidebar__bottom">
+        <div className="sidebar-help">
+          <span className="sidebar-help__icon"><CircleHelp size={17} /></span>
+          <div><strong>Not sure where to start?</strong><span>Just tell us in your own words.</span></div>
+        </div>
+        <div className="sidebar-user">
+          <div className="avatar avatar--sidebar">{initials(user?.name)}</div>
+          <div className="sidebar-user__details"><strong>{user?.name || 'Student'}</strong><span>{user?.studentId || 'Student account'}</span></div>
+          <button className="icon-button icon-button--sidebar" onClick={handleSignOut} aria-label="Sign out" title="Sign out"><LogOut size={17} /></button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+export default function AppShell() {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const location = useLocation();
+  const { user } = useAuth();
+  const { unreadCount } = useAppData();
+  const navigate = useNavigate();
+
+  const pageTitles = {
+    '/app/dashboard': 'Your overview',
+    '/app/submit': 'New support request',
+    '/app/analysis': 'Review your concern',
+    '/app/tickets': 'Your requests',
+    '/app/notifications': 'Your updates',
+    '/app/profile': 'Your profile',
+  };
+  const title = location.pathname.startsWith('/app/tickets/') ? 'Request details' : pageTitles[location.pathname] || 'Student support';
+
+  return (
+    <div className="app-shell">
+      {mobileOpen && <button className="mobile-scrim" onClick={() => setMobileOpen(false)} aria-label="Close navigation" />}
+      <aside className={`sidebar ${mobileOpen ? 'sidebar--open' : ''}`}>
+        <button className="mobile-close" onClick={() => setMobileOpen(false)} aria-label="Close navigation"><X size={20} /></button>
+        <SidebarContent onNavigate={() => setMobileOpen(false)} />
+      </aside>
+
+      <main className="app-main">
+        <header className="topbar">
+          <div className="topbar__left">
+            <button className="mobile-menu icon-button" onClick={() => setMobileOpen(true)} aria-label="Open navigation"><Menu size={20} /></button>
+            <div>
+              <p className="topbar-kicker">UNICARE AI <span> / </span> STUDENT PORTAL</p>
+              <p className="topbar-title">{title}</p>
+            </div>
+          </div>
+          <div className="topbar__right">
+            <span className="demo-indicator"><span /> Prototype workspace</span>
+            <button className="icon-button topbar-notifications" onClick={() => navigate('/app/notifications')} aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}>
+              <Bell size={19} />{unreadCount > 0 && <span className="notification-dot" />}
+            </button>
+            <button className="topbar-profile" onClick={() => navigate('/app/profile')} aria-label={`Open profile for ${user?.name || 'student'}`}>
+              <span className="avatar">{initials(user?.name)}</span><span className="topbar-profile__name">{user?.name?.split(' ')[0] || 'Student'}</span>
+            </button>
+          </div>
+        </header>
+
+        <div className="page-content" key={location.pathname}>
+          <div className="page-transition"><Outlet /></div>
+        </div>
+
+        <footer className="app-footer"><span>UniCare AI</span><span>Student support, made easier.</span><span><Activity size={13} /> Demo environment</span></footer>
+      </main>
+    </div>
+  );
+}
