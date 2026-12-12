@@ -1,14 +1,19 @@
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
-from app.core.dependencies import serialize_user
+from app.core.dependencies import get_current_user, serialize_user
 from app.core.security import create_access_token, hash_password, verify_password
 from app.database.connection import get_db
 from app.schemas.auth import LoginRequest, RegisterRequest
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
+
+
+@router.get("/me")
+def auth_me(current_user: dict = Depends(get_current_user)):
+    return {"user": current_user}
 
 
 @router.post("/login")

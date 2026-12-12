@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { ArrowRight, BarChart3, CheckCircle2, Clock3, Inbox, TicketCheck } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, ArrowRight, BarChart3, CheckCircle2, Clock3, Inbox, TicketCheck } from 'lucide-react';
 import { Link } from 'react-router';
 import {
   Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart,
@@ -10,15 +10,73 @@ import Notice from '../../components/common/Notice';
 import ChartCard from '../../components/dashboard/ChartCard';
 import StatCard from '../../components/dashboard/StatCard';
 import TicketTable from '../../components/dashboard/TicketTable';
+import { useAuth } from '../../context/AuthContext';
 import useAdminTickets from '../../hooks/useAdminTickets';
+import { fetchAnalyticsSummary } from '../../services/adminService';
 import { USE_MOCK_API } from '../../services/config';
 import { getTicketMetrics, formatResolutionTime } from '../../utils/analytics';
 
 const PRIORITY_COLORS = ['#b86858', '#d2a74e', '#5b9182', '#8b9b92'];
 
 export default function AdminDashboard() {
-  const { tickets, loading, error } = useAdminTickets();
-  const metrics = useMemo(() => getTicketMetrics(tickets), [tickets]);
+  const { token } = useAuth();
+  const { tickets, loading: ticketsLoading, error: ticketsError, refresh: refreshTickets } = useAdminTickets();
+  const [summary, setSummary] = useState(null);
+  const [summaryLoading, setSummaryLoading] = useState(!USE_MOCK_API);
+  const [summaryError, setSummaryError] = useState('');
+
+  const [summaryNonce, setSummaryNonce] = useState(0);
+
+  const loadSummary = useCallback(() => {
+    if (USE_MOCK_API) return;
+    setSummaryLoading(true);
+    setSummaryNonce((n) => n + 1);
+  }, []);
+
+  useEffect(() => {
+    if (USE_MOCK_API) return undefined;
+    let active = true;
+    fetchAnalyticsSummary(token)
+      .then((data) => {
+        if (active) {
+          setSummary(data);
+          setSummaryError('');
+        }
+      })
+      .catch((err) => {
+        if (active) setSummaryError(err.message || 'Could not load database analytics.');
+      })
+      .finally(() => {
+        if (active) setSummaryLoading(false);
+      });
+    return () => { active = false; };
+  }, [token, summaryNonce]);
+
+  const fallbackMetrics = useMemo(() => getTicketMetrics(tickets), [tickets]);
+  const loading = ticketsLoading || summaryLoading;
+  const error = ticketsError || summaryError;
+
+  const metrics = useMemo(() => {
+    if (!summary) return fallbackMetrics;
+    return {
+      total: summary.total_tickets ?? 0,
+      open: summary.open_tickets ?? 0,
+      pending: summary.pending_tickets ?? 0,
+      resolved: summary.resolved_tickets ?? 0,
+      overdue: summary.overdue_tickets ?? 0,
+      averageResolutionHours: summary.average_resolution_hours ?? null,
+      priorities: ['URGENT', 'HIGH', 'MEDIUM', 'LOW'].map((priority) => ({
+        priority,
+        tickets: summary.by_priority?.[priority] ?? 0,
+      })),
+      departments: (summary.by_department || []).map((item) => ({
+        department: item.department,
+        tickets: item.count,
+      })),
+      trend: summary.trends || [],
+    };
+  }, [summary, fallbackMetrics]);
+
   const recent = useMemo(() => [...tickets]
     .sort((left, right) => new Date(right.updated_at || right.created_at) - new Date(left.updated_at || left.created_at))
     .slice(0, 6), [tickets]);
@@ -26,15 +84,25 @@ export default function AdminDashboard() {
 
   return (
     <>
-      <PageHeading eyebrow="OPERATIONS OVERVIEW" title="A clear view of student support." description="Monitor ticket volume, turnaround, and department workload from the requests currently visible to your administrator account." action={<Link className="button button--primary" to="/admin/analytics">View analytics <ArrowRight size={16} /></Link>} />
-      {error && <Notice kind="error">{error}</Notice>}
-      {!error && <Notice kind="info">{USE_MOCK_API ? 'Prototype mode: metrics are calculated from the demo tickets shared with the student portal.' : 'All figures and charts are calculated from the ticket records returned for this administrator account.'}</Notice>}
+      <PageHeading eyebrow="OPERATIONS OVERVIEW" title="A clear view of student support." description="Monitor ticket volume, turnaround, overdue SLA items, and department workload from live database records." action={<Link className="button button--primary" to="/admin/analytics">View analytics <ArrowRight size={16} /></Link>} />
+      {error && (
+        <Notice kind="error">
+          {error}{' '}
+          <button type="button" className="text-button" onClick={() => { refreshTickets(); loadSummary(); }}>
+            Retry
+          </button>
+        </Notice>
+      )}
+      {!error && USE_MOCK_API && <Notice kind="info">Prototype mode: metrics are calculated from the demo tickets shared with the student portal.</Notice>}
 
       <div className="ops-stats-grid ops-stats-grid--admin">
-        <StatCard label="Total tickets" value={loading ? '—' : metrics.total} note="Requests in the current dataset" icon={TicketCheck} tone="sage" />
+        <StatCard label="Total tickets" value={loading ? '—' : metrics.total} note="Persisted support requests" icon={TicketCheck} tone="sage" />
         <StatCard label="Open tickets" value={loading ? '—' : metrics.open} note="Open or reopened" icon={Inbox} tone="sand" />
         <StatCard label="Pending" value={loading ? '—' : metrics.pending} note="Assigned, in progress, or awaiting reply" icon={Clock3} tone="blue" />
         <StatCard label="Resolved" value={loading ? '—' : metrics.resolved} note="Resolved or closed requests" icon={CheckCircle2} tone="rose" />
+        {!USE_MOCK_API && (
+          <StatCard label="Overdue SLA" value={loading ? '—' : (metrics.overdue ?? 0)} note="Past configurable demo SLA target" icon={AlertTriangle} tone="rose" />
+        )}
       </div>
 
       <div className="ops-admin-charts">
@@ -90,13 +158,13 @@ export default function AdminDashboard() {
           <span className="ops-resolution-card__icon"><Clock3 size={20} /></span>
           <p className="eyebrow">AVERAGE RESOLUTION TIME</p>
           <strong>{loading ? '—' : formatResolutionTime(metrics.averageResolutionHours)}</strong>
-          <p>Calculated from created and resolved timestamps for completed tickets.</p>
+          <p>Calculated from database created and resolved timestamps (unavailable until tickets are resolved).</p>
         </section>
       </div>
 
       <ChartCard title="Recent ticket activity" description="Latest requests and status updates.">
         {loading ? <div className="ops-loading"><span className="button-spinner" /> Loading requests...</div> : (
-          <TicketTable tickets={recent} detailsBase="/admin/tickets" emptyTitle="No tickets to display yet." emptyMessage="New student requests will appear in the operations overview." />
+          <TicketTable tickets={recent} detailsBase="/admin/tickets" showAssignee emptyTitle="No tickets to display yet." emptyMessage="New student requests will appear in the operations overview." />
         )}
       </ChartCard>
     </>

@@ -10,7 +10,7 @@ import { PRIORITIES, TICKET_STATUSES } from '../../utils/constants';
 import { titleCase } from '../../utils/format';
 
 export default function AssignedTickets() {
-  const { assigned, queue, loading, error } = useStaffTickets();
+  const { assigned, queue, loading, error, refresh } = useStaffTickets();
   const [view, setView] = useState('assigned');
   const [status, setStatus] = useState('all');
   const [priority, setPriority] = useState('all');
@@ -47,7 +47,12 @@ export default function AssignedTickets() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
           >
-            <Notice kind="error">{error}</Notice>
+            <Notice kind="error">
+              {error}{' '}
+              <button type="button" className="text-button" onClick={refresh}>
+                Retry
+              </button>
+            </Notice>
           </motion.div>
         )}
       </AnimatePresence>

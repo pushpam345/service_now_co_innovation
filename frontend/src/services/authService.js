@@ -74,12 +74,21 @@ export function getStoredSession() {
   return readStorage(SESSION_KEY, null);
 }
 
+export async function fetchCurrentUser(token) {
+  if (USE_MOCK_API) return getStoredSession()?.user || null;
+  const result = await apiRequest('/api/users/me', { token });
+  const user = result.user || result;
+  const session = { user, token };
+  writeStorage(SESSION_KEY, session);
+  return user;
+}
+
 export async function login({ email, password }) {
   if (!USE_MOCK_API) {
-    // Confirm this endpoint and response shape with Student 2 before integration.
     const result = await apiRequest('/api/auth/login', {
       method: 'POST',
       body: { email, password },
+      skipAuthRedirect: true,
     });
     const session = {
       user: result.user,
@@ -103,8 +112,11 @@ export async function login({ email, password }) {
 
 export async function register(form) {
   if (!USE_MOCK_API) {
-    // Registration is optional in the brief; adapt this endpoint if enabled by the backend team.
-    const result = await apiRequest('/api/auth/register', { method: 'POST', body: form });
+    const result = await apiRequest('/api/auth/register', {
+      method: 'POST',
+      body: form,
+      skipAuthRedirect: true,
+    });
     const session = { user: result.user, token: result.access_token || result.token };
     writeStorage(SESSION_KEY, session);
     return session;

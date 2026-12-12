@@ -10,6 +10,7 @@ import { Link } from 'react-router';
 import { motion } from 'motion/react';
 
 import PageHeading from '../../components/common/PageHeading';
+import Notice from '../../components/common/Notice';
 import { useAppData } from '../../context/AppDataContext';
 import { formatDateTime, timeAgo } from '../../utils/format';
 
@@ -22,6 +23,9 @@ function NotificationIcon({ type }) {
 export default function Notifications() {
   const {
     notifications,
+    notificationsLoading,
+    notificationsError,
+    refreshNotifications,
     markNotificationRead,
     markAllNotificationsRead,
     unreadCount,
@@ -57,6 +61,22 @@ export default function Notifications() {
           }
         />
       </motion.div>
+
+      {notificationsError && (
+        <Notice kind="error">
+          {notificationsError}{' '}
+          <button type="button" className="text-button" onClick={refreshNotifications}>
+            Retry
+          </button>
+        </Notice>
+      )}
+
+      {notificationsLoading && (
+        <div className="loading-strip">
+          <span className="button-spinner" />
+          Loading your notifications…
+        </div>
+      )}
 
       {/* Summary panel */}
       <motion.div

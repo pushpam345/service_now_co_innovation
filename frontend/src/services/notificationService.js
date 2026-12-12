@@ -1,5 +1,6 @@
-import { readStorage, writeStorage } from './storage';
+import { apiRequest } from './apiClient';
 import { USE_MOCK_API } from './config';
+import { readStorage, writeStorage } from './storage';
 
 const NOTIFICATIONS_KEY = 'unicare_student_notifications_v1';
 
@@ -26,6 +27,7 @@ export function getInitialNotifications(userId) {
 }
 
 export function persistNotifications(notifications, userId) {
+  if (!USE_MOCK_API) return;
   writeStorage(notificationsKeyFor(userId), notifications);
 }
 
@@ -43,6 +45,7 @@ export function makeTicketNotifications(tickets) {
 }
 
 export function addTicketUpdateNotification(userId, ticket, update) {
+  if (!USE_MOCK_API) return;
   const notifications = getInitialNotifications(userId);
   const notification = {
     id: `notification-${update.id}`,
@@ -55,4 +58,28 @@ export function addTicketUpdateNotification(userId, ticket, update) {
   };
   writeStorage(notificationsKeyFor(userId), [notification, ...notifications]);
   window.dispatchEvent(new CustomEvent('unicare:notifications-updated', { detail: { userId } }));
+}
+
+export async function fetchMyNotifications(token, userId) {
+  if (USE_MOCK_API) {
+    return getInitialNotifications(userId);
+  }
+  const response = await apiRequest('/api/notifications/my', { token });
+  return Array.isArray(response) ? response : response.notifications || [];
+}
+
+export async function markNotificationReadApi(notificationId, token) {
+  if (USE_MOCK_API) return { id: notificationId, read: true };
+  return apiRequest(`/api/notifications/${encodeURIComponent(notificationId)}/read`, {
+    method: 'PATCH',
+    token,
+  });
+}
+
+export async function markAllNotificationsReadApi(token) {
+  if (USE_MOCK_API) return { unread_count: 0 };
+  return apiRequest('/api/notifications/read-all', {
+    method: 'PATCH',
+    token,
+  });
 }

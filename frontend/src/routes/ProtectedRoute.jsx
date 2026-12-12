@@ -3,8 +3,15 @@ import { useAuth } from '../context/AuthContext';
 import { homeForRole, normalizeRole } from '../utils/roles';
 
 export default function ProtectedRoute({ allowedRoles = ['STUDENT'] }) {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, restoringSession } = useAuth();
   const location = useLocation();
+  if (restoringSession) {
+    return (
+      <div className="ops-loading">
+        <span className="button-spinner" /> Restoring session...
+      </div>
+    );
+  }
   const normalizedAllowedRoles = allowedRoles.map(normalizeRole);
   if (!isAuthenticated) {
     const loginPath = normalizedAllowedRoles.includes('STUDENT') ? '/login' : '/staff/login';

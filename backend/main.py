@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from app.api.v1 import ai, analytics, auth, departments, notifications, tickets, users
+from app.api.v1 import ai, analytics, auth, departments, notifications, staff, tickets, users
 from app.core.config import settings
 from chatbot.api import router as chatbot_router
 from app.database.connection import init_db
@@ -46,6 +46,7 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(departments.router)
 app.include_router(tickets.router)
+app.include_router(staff.router)
 app.include_router(ai.router)
 app.include_router(notifications.router)
 app.include_router(analytics.router)

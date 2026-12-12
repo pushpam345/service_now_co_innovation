@@ -132,30 +132,45 @@ function departmentName(key = 'student_support') {
   return names[key] || readableCategory(key);
 }
 
-export async function createTicketsFromAnalysis(analysis, selectedConcerns, originalMessage, token) {
+export async function createTicketsFromAnalysis(
+  analysis,
+  selectedConcerns,
+  originalMessage,
+  token,
+  { submissionGroupId, idempotencyKey } = {},
+) {
   if (!selectedConcerns.length) throw new Error('Select at least one concern to create a ticket.');
 
   if (!USE_MOCK_API) {
-    // The final payload must be aligned with docs/api-contract.md when Student 5 publishes it.
-    const created = [];
-    for (const concern of selectedConcerns) {
-      created.push(await apiRequest('/api/tickets', {
-        method: 'POST', token, body: {
+    const groupId = submissionGroupId || `grp-${Date.now()}`;
+    const response = await apiRequest('/api/tickets/batch', {
+      method: 'POST',
+      token,
+      body: {
+        submission_group_id: groupId,
+        idempotency_key: idempotencyKey || undefined,
+        concerns: selectedConcerns.map((concern) => ({
           title: `${readableCategory(concern.category)} support request`,
           description: originalMessage,
           category: concern.category,
-          priority: concern.priority_recommendation,
-          department_key: concern.recommended_department_key,
-          ai_prediction: concern,
+          subcategory: concern.subcategory || null,
+          priority: concern.priority_recommendation || 'MEDIUM',
+          department_key: concern.recommended_department_key || 'student_support',
+          submission_group_id: groupId,
+          requires_human_review: Boolean(concern.requires_human_review),
+          ai_prediction: {
+            ...concern,
+            analysis_mode: analysis.analysis_mode || 'llm',
+          },
           ai_summary: analysis.summary,
-        },
-      }));
-    }
-    return created;
+        })),
+      },
+    });
+    return response.tickets || response.items || [];
   }
 
   const now = new Date().toISOString();
-  const groupId = `submission-${Date.now()}`;
+  const groupId = submissionGroupId || `submission-${Date.now()}`;
   return selectedConcerns.map((concern, index) => {
     const displayCategory = readableCategory(concern.category);
     const number = String(Math.floor(250 + Math.random() * 700)).padStart(3, '0');
@@ -193,4 +208,55 @@ export async function fetchMyTickets(token, userId) {
 export async function fetchTicketById(ticketId, token) {
   if (USE_MOCK_API) return getInitialTickets().find((ticket) => ticket.id === ticketId || ticket.ticket_id === ticketId) || null;
   return apiRequest(`/api/tickets/${encodeURIComponent(ticketId)}`, { token });
+}
+
+export async function addStudentTicketUpdate(ticketId, { message, kind = 'response', status, userName }, token) {
+  if (USE_MOCK_API) {
+    const now = new Date().toISOString();
+    const result = saveDemoTicket(ticketId, (ticket) => {
+      const nextStatus = status || (ticket.status === 'WAITING_FOR_STUDENT' ? 'IN_PROGRESS' : ticket.status);
+      return {
+        ...ticket,
+        status: nextStatus,
+        updated_at: now,
+        updates: [
+          ...(ticket.updates || []),
+          {
+            id: `student-${Date.now()}`,
+            title: kind === 'reopen' ? 'Request reopened' : kind === 'close' ? 'Request closed' : 'Student response added',
+            message: message.trim(),
+            actor: userName || 'You',
+            created_at: now,
+            kind,
+          },
+        ],
+      };
+    });
+    return result.ticket;
+  }
+
+  return apiRequest(`/api/tickets/${encodeURIComponent(ticketId)}/updates`, {
+    method: 'POST',
+    token,
+    body: {
+      message: message.trim(),
+      kind,
+      ...(status ? { status } : {}),
+    },
+  });
+}
+
+export async function submitTicketFeedback(ticketId, { rating, comment = '' }, token) {
+  if (USE_MOCK_API) {
+    const now = new Date().toISOString();
+    const fb = { id: `fb-${Date.now()}`, ticket_id: ticketId, rating, comment: comment.trim(), created_at: now };
+    saveDemoTicket(ticketId, (ticket) => ({ ...ticket, feedback: fb }));
+    return fb;
+  }
+
+  return apiRequest(`/api/tickets/${encodeURIComponent(ticketId)}/feedback`, {
+    method: 'POST',
+    token,
+    body: { rating, comment: comment.trim() },
+  });
 }

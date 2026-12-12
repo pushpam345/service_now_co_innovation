@@ -29,6 +29,61 @@ export async function fetchAdminTickets(token) {
   return ticketsFromResponse(await apiRequest('/api/tickets', { token }));
 }
 
+export async function fetchAdminUsers(token) {
+  if (USE_MOCK_API) return fetchDemoUsers();
+  const response = await apiRequest('/api/users', { token });
+  return response?.users || [];
+}
+
+export async function updateAdminUser(userId, payload, token) {
+  if (USE_MOCK_API) throw new Error('User administration requires live backend mode.');
+  const response = await apiRequest(`/api/users/${encodeURIComponent(userId)}`, {
+    method: 'PATCH',
+    token,
+    body: payload,
+  });
+  return response?.user || response;
+}
+
+export async function fetchDepartments(token, includeInactive = false) {
+  if (USE_MOCK_API) return getDemoDepartments();
+  const query = includeInactive ? '?include_inactive=true' : '';
+  const response = await apiRequest(`/api/departments${query}`, { token });
+  return response?.departments || [];
+}
+
+export async function createDepartment(payload, token) {
+  if (USE_MOCK_API) throw new Error('Department creation requires live backend mode.');
+  return apiRequest('/api/departments', {
+    method: 'POST',
+    token,
+    body: payload,
+  });
+}
+
+export async function updateDepartment(departmentId, payload, token) {
+  if (USE_MOCK_API) throw new Error('Department updates require live backend mode.');
+  return apiRequest(`/api/departments/${encodeURIComponent(departmentId)}`, {
+    method: 'PATCH',
+    token,
+    body: payload,
+  });
+}
+
+export async function fetchAnalyticsSummary(token) {
+  if (USE_MOCK_API) return null;
+  return apiRequest('/api/analytics/summary', { token });
+}
+
+export async function updateSlaPolicy(priority, { response_hours, resolution_hours }, token) {
+  if (USE_MOCK_API) throw new Error('SLA configuration requires live backend mode.');
+  return apiRequest(`/api/analytics/sla-policies/${encodeURIComponent(priority)}`, {
+    method: 'PATCH',
+    token,
+    body: { response_hours, resolution_hours },
+  });
+}
+
 export function fetchDemoUsers() {
   const users = readStorage(DEMO_USERS_KEY, []);
   return (Array.isArray(users) ? users : [])
@@ -44,11 +99,8 @@ export function getDemoDepartments() {
   const tickets = getAllDemoTickets();
   return DEMO_DEPARTMENTS.map((department) => ({
     ...department,
+    is_active: true,
     openTickets: tickets.filter((ticket) => ticket.department_key === department.key
       && !['RESOLVED', 'CLOSED'].includes(ticket.status)).length,
   }));
-}
-
-export function adminDirectoryUnavailable() {
-  return !USE_MOCK_API;
 }

@@ -5,6 +5,7 @@ from app.models.entities import (
     Notification,
     SLAPolicy,
     Ticket,
+    TicketAssignment,
     TicketUpdate,
     User,
 )
@@ -16,6 +17,7 @@ __all__ = [
     "Ticket",
     "AIPrediction",
     "TicketUpdate",
+    "TicketAssignment",
     "Notification",
     "Feedback",
 ]

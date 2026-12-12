@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router';
 import PageHeading from '../../components/common/PageHeading';
+import Notice from '../../components/common/Notice';
 import TicketCard from '../../components/tickets/TicketCard';
 import { useAuth } from '../../context/AuthContext';
 import { useAppData } from '../../context/AppDataContext';
@@ -59,7 +60,7 @@ function StatCard({ label, value, note, icon: Icon, tone }) {
 
 export default function StudentDashboard() {
   const { user } = useAuth();
-  const { tickets, notifications, unreadCount } = useAppData();
+  const { tickets, ticketsLoading, ticketsError, refreshTickets, notifications, unreadCount } = useAppData();
 
   const stats = useMemo(() => ({
     total: tickets.length,
@@ -90,6 +91,22 @@ export default function StudentDashboard() {
           description="Share what's happening in your own words. Our AI helps identify your concerns and guide them towards the right support."
         />
       </motion.div>
+
+      {ticketsError && (
+        <Notice kind="error">
+          {ticketsError}{' '}
+          <button type="button" className="text-button" onClick={refreshTickets}>
+            Retry
+          </button>
+        </Notice>
+      )}
+
+      {ticketsLoading && !tickets.length && (
+        <div className="loading-strip">
+          <span className="button-spinner" />
+          Loading your support overview…
+        </div>
+      )}
 
       {/* AI-powered dashboard hero */}
       <motion.section className="dashboard-hero" variants={itemVariants}>

@@ -1,9 +1,24 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { analyzeConcern } from '../services/aiService';
 import { USE_MOCK_API } from '../services/config';
-import { getInitialTickets, persistTickets, createTicketsFromAnalysis, fetchMyTickets } from '../services/ticketService';
-import { getInitialNotifications, makeTicketNotifications, persistNotifications } from '../services/notificationService';
+import {
+  addStudentTicketUpdate,
+  createTicketsFromAnalysis,
+  fetchMyTickets,
+  getInitialTickets,
+  persistTickets,
+  submitTicketFeedback,
+} from '../services/ticketService';
+import {
+  fetchMyNotifications,
+  getInitialNotifications,
+  makeTicketNotifications,
+  markAllNotificationsReadApi,
+  markNotificationReadApi,
+  persistNotifications,
+} from '../services/notificationService';
 import { readStorage, writeStorage } from '../services/storage';
+import { normalizeRole } from '../utils/roles';
 import { useAuth } from './AuthContext';
 
 const AppDataContext = createContext(null);
@@ -16,71 +31,170 @@ function pendingKeyFor(userId) {
 export function AppDataProvider({ children }) {
   const { token, user } = useAuth();
   const userId = user?.id;
-  const [tickets, setTickets] = useState(() => getInitialTickets(userId));
-  const [ticketsLoadedFor, setTicketsLoadedFor] = useState(USE_MOCK_API ? 'mock' : null);
-  const [ticketLoadError, setTicketLoadError] = useState(null);
-  const [notifications, setNotifications] = useState(() => getInitialNotifications(userId));
-  const [pendingAnalysis, setPendingAnalysis] = useState(() => readStorage(pendingKeyFor(userId), null));
-  const ticketsLoading = !USE_MOCK_API && Boolean(token) && ticketsLoadedFor !== token;
-  const ticketsError = ticketLoadError?.token === token ? ticketLoadError.message : '';
+  const userRole = normalizeRole(user?.role);
+  const isStudent = userRole === 'STUDENT';
+
+  const [tickets, setTickets] = useState(() => (USE_MOCK_API ? getInitialTickets(userId) : []));
+  const [ticketsLoading, setTicketsLoading] = useState(false);
+  const [ticketsError, setTicketsError] = useState('');
+  const [ticketsNonce, setTicketsNonce] = useState(0);
+
+  const [notifications, setNotifications] = useState(() => (USE_MOCK_API ? getInitialNotifications(userId) : []));
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [notificationsError, setNotificationsError] = useState('');
+  const [notificationsNonce, setNotificationsNonce] = useState(0);
+
+  const [pendingByUser, setPendingByUser] = useState({});
+
+  const pendingAnalysis = useMemo(() => {
+    const key = pendingKeyFor(userId);
+    if (Object.prototype.hasOwnProperty.call(pendingByUser, key)) {
+      return pendingByUser[key];
+    }
+    return readStorage(key, null);
+  }, [pendingByUser, userId]);
+
+  const setPendingAnalysis = useCallback((nextValue) => {
+    const key = pendingKeyFor(userId);
+    writeStorage(key, nextValue);
+    setPendingByUser((prev) => ({ ...prev, [key]: nextValue }));
+  }, [userId]);
 
   useEffect(() => {
     if (USE_MOCK_API && userId) persistTickets(tickets, userId);
   }, [tickets, userId]);
+
   useEffect(() => {
     if (USE_MOCK_API && userId) persistNotifications(notifications, userId);
   }, [notifications, userId]);
 
   useEffect(() => {
     if (!USE_MOCK_API || !userId) return undefined;
-    const refreshTickets = () => setTickets(getInitialTickets(userId));
-    const refreshNotifications = () => setNotifications(getInitialNotifications(userId));
-    window.addEventListener('unicare:ticket-updated', refreshTickets);
-    window.addEventListener('unicare:notifications-updated', refreshNotifications);
-    window.addEventListener('storage', refreshTickets);
-    window.addEventListener('storage', refreshNotifications);
+    const refreshMockTickets = () => setTickets(getInitialTickets(userId));
+    const refreshMockNotifications = () => setNotifications(getInitialNotifications(userId));
+    window.addEventListener('unicare:ticket-updated', refreshMockTickets);
+    window.addEventListener('unicare:notifications-updated', refreshMockNotifications);
+    window.addEventListener('storage', refreshMockTickets);
+    window.addEventListener('storage', refreshMockNotifications);
     return () => {
-      window.removeEventListener('unicare:ticket-updated', refreshTickets);
-      window.removeEventListener('unicare:notifications-updated', refreshNotifications);
-      window.removeEventListener('storage', refreshTickets);
-      window.removeEventListener('storage', refreshNotifications);
+      window.removeEventListener('unicare:ticket-updated', refreshMockTickets);
+      window.removeEventListener('unicare:notifications-updated', refreshMockNotifications);
+      window.removeEventListener('storage', refreshMockTickets);
+      window.removeEventListener('storage', refreshMockNotifications);
     };
   }, [userId]);
 
+  const refreshTickets = useCallback(async () => {
+    if (!token || !userId) return [];
+    if (USE_MOCK_API) {
+      const mockItems = getInitialTickets(userId);
+      setTickets(mockItems);
+      return mockItems;
+    }
+    if (!isStudent) return [];
+    setTicketsLoading(true);
+    try {
+      const items = await fetchMyTickets(token, userId);
+      setTickets(items);
+      setTicketsError('');
+      return items;
+    } catch (error) {
+      setTicketsError(error.message || 'Could not load your requests.');
+      return [];
+    } finally {
+      setTicketsLoading(false);
+    }
+  }, [token, userId, isStudent]);
+
+  const refreshNotifications = useCallback(async () => {
+    if (!token || !userId) return [];
+    if (USE_MOCK_API) {
+      const mockNotifs = getInitialNotifications(userId);
+      setNotifications(mockNotifs);
+      return mockNotifs;
+    }
+    setNotificationsLoading(true);
+    try {
+      const items = await fetchMyNotifications(token, userId);
+      setNotifications(items);
+      setNotificationsError('');
+      return items;
+    } catch (error) {
+      setNotificationsError(error.message || 'Could not load your notifications.');
+      return [];
+    } finally {
+      setNotificationsLoading(false);
+    }
+  }, [token, userId]);
+
   useEffect(() => {
-    if (USE_MOCK_API || !token) return undefined;
+    if (USE_MOCK_API || !token || !userId || !isStudent) return undefined;
     let active = true;
     fetchMyTickets(token, userId)
       .then((items) => {
         if (active) {
           setTickets(items);
-          setTicketLoadError(null);
-          setTicketsLoadedFor(token);
+          setTicketsError('');
         }
       })
       .catch((error) => {
-        if (active) {
-          setTicketLoadError({ token, message: error.message || 'Could not load your requests.' });
-          setTicketsLoadedFor(token);
-        }
+        if (active) setTicketsError(error.message || 'Could not load your requests.');
+      })
+      .finally(() => {
+        if (active) setTicketsLoading(false);
       });
     return () => { active = false; };
-  }, [token, userId]);
+  }, [token, userId, isStudent, ticketsNonce]);
+
   useEffect(() => {
-    if (userId) writeStorage(pendingKeyFor(userId), pendingAnalysis);
-  }, [pendingAnalysis, userId]);
+    if (USE_MOCK_API || !token || !userId) return undefined;
+    let active = true;
+    fetchMyNotifications(token, userId)
+      .then((items) => {
+        if (active) {
+          setNotifications(items);
+          setNotificationsError('');
+        }
+      })
+      .catch((error) => {
+        if (active) setNotificationsError(error.message || 'Could not load your notifications.');
+      })
+      .finally(() => {
+        if (active) setNotificationsLoading(false);
+      });
+    return () => { active = false; };
+  }, [token, userId, notificationsNonce]);
+
+  const triggerTicketRefresh = useCallback(() => {
+    if (USE_MOCK_API) {
+      refreshTickets();
+      return;
+    }
+    setTicketsLoading(true);
+    setTicketsNonce((n) => n + 1);
+  }, [refreshTickets]);
+
+  const triggerNotificationRefresh = useCallback(() => {
+    if (USE_MOCK_API) {
+      refreshNotifications();
+      return;
+    }
+    setNotificationsLoading(true);
+    setNotificationsNonce((n) => n + 1);
+  }, [refreshNotifications]);
 
   const runAnalysis = useCallback(async (message) => {
     const result = await analyzeConcern(message, token);
     const pending = {
       id: `analysis-${Date.now()}`,
+      submissionGroupId: `grp-${Date.now()}`,
       originalMessage: message,
       createdAt: new Date().toISOString(),
       result,
     };
     setPendingAnalysis(pending);
     return pending;
-  }, [token]);
+  }, [token, setPendingAnalysis]);
 
   const confirmTickets = useCallback(async (selectedConcernIds, clarification = '') => {
     if (!pendingAnalysis) throw new Error('There is no analysis ready to confirm.');
@@ -88,34 +202,111 @@ export function AppDataProvider({ children }) {
     const originalMessage = clarification.trim()
       ? `${pendingAnalysis.originalMessage}\n\nAdditional context from student: ${clarification.trim()}`
       : pendingAnalysis.originalMessage;
-    const created = await createTicketsFromAnalysis(pendingAnalysis.result, selected, originalMessage, token);
-    setTickets((current) => [...created, ...current]);
-    if (USE_MOCK_API) setNotifications((current) => [...makeTicketNotifications(created), ...current]);
+    const idempotencyKey = `${pendingAnalysis.id}:${[...selectedConcernIds].sort().join(',')}`;
+    const created = await createTicketsFromAnalysis(
+      pendingAnalysis.result,
+      selected,
+      originalMessage,
+      token,
+      {
+        submissionGroupId: pendingAnalysis.submissionGroupId,
+        idempotencyKey,
+      },
+    );
+    setTickets((current) => {
+      const seen = new Set(created.map((t) => t.id || t.ticket_id));
+      return [...created, ...current.filter((t) => !seen.has(t.id || t.ticket_id))];
+    });
+    if (USE_MOCK_API) {
+      setNotifications((current) => [...makeTicketNotifications(created), ...current]);
+    } else {
+      await refreshNotifications();
+    }
     setPendingAnalysis(null);
     return created;
-  }, [pendingAnalysis, token]);
+  }, [pendingAnalysis, token, refreshNotifications, setPendingAnalysis]);
 
-  const markNotificationRead = useCallback((id) => {
-    setNotifications((current) => current.map((item) => item.id === id ? { ...item, read: true } : item));
-  }, []);
+  const replyToTicket = useCallback(async (ticketId, message, options = {}) => {
+    const updated = await addStudentTicketUpdate(
+      ticketId,
+      {
+        message,
+        kind: options.kind || 'response',
+        status: options.status,
+        userName: user?.name,
+      },
+      token,
+    );
+    setTickets((current) => current.map((t) => (
+      (t.id === updated.id || t.ticket_id === updated.ticket_id) ? updated : t
+    )));
+    if (!USE_MOCK_API) await refreshNotifications();
+    return updated;
+  }, [token, user?.name, refreshNotifications]);
 
-  const markAllNotificationsRead = useCallback(() => {
-    setNotifications((current) => current.map((item) => ({ ...item, read: true })));
-  }, []);
+  const submitFeedback = useCallback(async (ticketId, { rating, comment }) => {
+    const fb = await submitTicketFeedback(ticketId, { rating, comment }, token);
+    setTickets((current) => current.map((t) => (
+      (t.id === ticketId || t.ticket_id === ticketId) ? { ...t, feedback: fb } : t
+    )));
+    return fb;
+  }, [token]);
+
+  const markNotificationRead = useCallback(async (id) => {
+    if (!USE_MOCK_API && token) {
+      await markNotificationReadApi(id, token);
+    }
+    setNotifications((current) => current.map((item) => (
+      item.id === id ? { ...item, read: true, is_read: true } : item
+    )));
+  }, [token]);
+
+  const markAllNotificationsRead = useCallback(async () => {
+    if (!USE_MOCK_API && token) {
+      await markAllNotificationsReadApi(token);
+    }
+    setNotifications((current) => current.map((item) => ({ ...item, read: true, is_read: true })));
+  }, [token]);
+
+  const visibleTickets = useMemo(() => (token && userId ? tickets : []), [token, userId, tickets]);
+  const visibleNotifications = useMemo(() => (token && userId ? notifications : []), [token, userId, notifications]);
 
   const value = useMemo(() => ({
-    tickets,
+    tickets: visibleTickets,
     ticketsLoading,
     ticketsError,
-    notifications,
+    refreshTickets: triggerTicketRefresh,
+    notifications: visibleNotifications,
+    notificationsLoading,
+    notificationsError,
+    refreshNotifications: triggerNotificationRefresh,
     pendingAnalysis,
     runAnalysis,
     confirmTickets,
     setPendingAnalysis,
+    replyToTicket,
+    submitFeedback,
     markNotificationRead,
     markAllNotificationsRead,
-    unreadCount: notifications.filter((item) => !item.read).length,
-  }), [tickets, ticketsLoading, ticketsError, notifications, pendingAnalysis, runAnalysis, confirmTickets, markNotificationRead, markAllNotificationsRead]);
+    unreadCount: visibleNotifications.filter((item) => !item.read).length,
+  }), [
+    visibleTickets,
+    ticketsLoading,
+    ticketsError,
+    triggerTicketRefresh,
+    visibleNotifications,
+    notificationsLoading,
+    notificationsError,
+    triggerNotificationRefresh,
+    pendingAnalysis,
+    runAnalysis,
+    confirmTickets,
+    setPendingAnalysis,
+    replyToTicket,
+    submitFeedback,
+    markNotificationRead,
+    markAllNotificationsRead,
+  ]);
 
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>;
 }

@@ -4,11 +4,12 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import BrandMark from '../../components/common/BrandMark';
 import Notice from '../../components/common/Notice';
 import { useAuth } from '../../context/AuthContext';
+import { USE_MOCK_API } from '../../services/config';
 import { DEMO_ADMIN_CREDENTIALS, DEMO_STAFF_CREDENTIALS } from '../../utils/constants';
 import { homeForRole, normalizeRole } from '../../utils/roles';
 
 export default function StaffLogin({ expectedRole = 'STAFF' }) {
-  const { signIn, signOut } = useAuth();
+  const { signIn, signOut, sessionNotice } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
@@ -66,6 +67,7 @@ export default function StaffLogin({ expectedRole = 'STAFF' }) {
           <p className="eyebrow">WELCOME BACK</p>
           <h2>Sign in to your workspace.</h2>
           <p className="ops-login__intro">Use your {roleLabel} account to continue.</p>
+          {!error && sessionNotice && <Notice kind="info">{sessionNotice}</Notice>}
           {error && <Notice kind="error">{error}</Notice>}
 
           <form className="ops-login__fields" onSubmit={handleSubmit}>
@@ -78,17 +80,19 @@ export default function StaffLogin({ expectedRole = 'STAFF' }) {
             </button>
           </form>
 
-          <div className="ops-login__demo">
-            <p className="eyebrow">PROTOTYPE ACCESS</p>
-            <p>Use a local prototype account for this role.</p>
-            <div className="ops-login__demo-actions">
-              <button type="button" className="button button--outline" disabled={loading} onClick={() => completeSignIn(demoCredentials)}>{expectedRole === 'ADMIN' ? 'Enter admin demo' : 'Enter staff demo'}</button>
+          {USE_MOCK_API && (
+            <div className="ops-login__demo">
+              <p className="eyebrow">PROTOTYPE ACCESS</p>
+              <p>Use a local prototype account for this role.</p>
+              <div className="ops-login__demo-actions">
+                <button type="button" className="button button--outline" disabled={loading} onClick={() => completeSignIn(demoCredentials)}>{expectedRole === 'ADMIN' ? 'Enter admin demo' : 'Enter staff demo'}</button>
+              </div>
             </div>
-          </div>
+          )}
           <p className="ops-login__switch">{expectedRole === 'ADMIN' ? 'Staff member?' : 'Administrator?'} <Link to={expectedRole === 'ADMIN' ? '/staff/login' : '/admin/login'}>Go to {expectedRole === 'ADMIN' ? 'staff' : 'administrator'} sign in <ArrowRight size={14} /></Link></p>
           <p className="ops-login__switch ops-login__switch--secondary"><Link to="/">Choose a different portal</Link></p>
           <p className="ops-login__switch ops-login__switch--student">Student? <Link to="/login">Go to student sign in</Link></p>
-          <p className="ops-login__security"><ShieldCheck size={14} /> Demo credentials are for local prototype use only.</p>
+          <p className="ops-login__security"><ShieldCheck size={14} /> {USE_MOCK_API ? 'Demo credentials are for local prototype use only.' : 'Role permissions are enforced by the UniCare backend.'}</p>
         </div>
       </section>
     </main>

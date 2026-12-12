@@ -36,7 +36,7 @@ function getAnalysisMethod(mode) {
 
 export default function TicketDetails() {
   const { ticketId } = useParams();
-  const { tickets, ticketsLoading, ticketsError } = useAppData();
+  const { tickets, ticketsLoading, ticketsError, replyToTicket, submitFeedback } = useAppData();
   const { token } = useAuth();
 
   const listedTicket = tickets.find(
@@ -46,6 +46,18 @@ export default function TicketDetails() {
   const [detailedTicket, setDetailedTicket] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(!USE_MOCK_API);
   const [detailsError, setDetailsError] = useState('');
+  const [reloadNonce, setReloadNonce] = useState(0);
+
+  const [replyText, setReplyText] = useState('');
+  const [actionBusy, setActionBusy] = useState(false);
+  const [actionError, setActionError] = useState('');
+  const [actionSuccess, setActionSuccess] = useState('');
+
+  const [rating, setRating] = useState(5);
+  const [feedbackComment, setFeedbackComment] = useState('');
+  const [feedbackBusy, setFeedbackBusy] = useState(false);
+  const [feedbackError, setFeedbackError] = useState('');
+  const [feedbackSuccess, setFeedbackSuccess] = useState('');
 
   useEffect(() => {
     if (USE_MOCK_API) return undefined;
@@ -71,7 +83,7 @@ export default function TicketDetails() {
     return () => {
       active = false;
     };
-  }, [ticketId, token]);
+  }, [ticketId, token, reloadNonce]);
 
   const ticket = detailedTicket || listedTicket;
 
@@ -94,6 +106,41 @@ export default function TicketDetails() {
 
     return [];
   }, [prediction.evidence]);
+
+  const handleStudentAction = async ({ message, kind, status, successLabel }) => {
+    setActionError('');
+    setActionSuccess('');
+    setActionBusy(true);
+    try {
+      const updated = await replyToTicket(ticket.ticket_id || ticket.id, message, { kind, status });
+      setDetailedTicket(updated);
+      setReplyText('');
+      setActionSuccess(successLabel);
+    } catch (err) {
+      setActionError(err.message || 'Could not save your update.');
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleFeedbackSubmit = async (event) => {
+    event.preventDefault();
+    setFeedbackError('');
+    setFeedbackSuccess('');
+    setFeedbackBusy(true);
+    try {
+      const fb = await submitFeedback(ticket.ticket_id || ticket.id, {
+        rating: Number(rating),
+        comment: feedbackComment,
+      });
+      setDetailedTicket((prev) => (prev ? { ...prev, feedback: fb } : prev));
+      setFeedbackSuccess('Thank you. Your feedback has been recorded.');
+    } catch (err) {
+      setFeedbackError(err.message || 'Could not save your feedback.');
+    } finally {
+      setFeedbackBusy(false);
+    }
+  };
 
   if (!ticket) {
     if (ticketsLoading || detailsLoading) {
@@ -121,6 +168,13 @@ export default function TicketDetails() {
             description={detailsError || ticketsError}
           />
           <div className="empty-panel">
+            <button
+              type="button"
+              className="button button--outline"
+              onClick={() => setReloadNonce((n) => n + 1)}
+            >
+              Retry
+            </button>
             <Link to="/app/tickets" className="button button--primary">
               <ArrowLeft size={16} /> Back to requests
             </Link>
@@ -362,6 +416,167 @@ export default function TicketDetails() {
             </div>
             <TicketTimeline updates={ticket.updates || []} />
           </section>
+
+          <section className="detail-panel">
+            <div className="detail-panel__heading">
+              <span className="detail-panel__icon">
+                <MessageCircle size={17} />
+              </span>
+              <div>
+                <p className="eyebrow">YOUR RESPONSE</p>
+                <h2>
+                  {ticket.status === 'WAITING_FOR_STUDENT'
+                    ? 'Reply to the support team'
+                    : ['RESOLVED', 'CLOSED'].includes(ticket.status)
+                      ? 'Confirm resolution or reopen'
+                      : 'Add additional context'}
+                </h2>
+              </div>
+            </div>
+
+            {actionError && <Notice kind="error">{actionError}</Notice>}
+            {actionSuccess && <Notice kind="success">{actionSuccess}</Notice>}
+
+            {['RESOLVED', 'CLOSED'].includes(ticket.status) ? (
+              <div style={{ display: 'grid', gap: '0.75rem' }}>
+                <textarea
+                  className="text-input"
+                  rows={3}
+                  maxLength={1500}
+                  value={replyText}
+                  onChange={(e) => setReplyText(e.target.value)}
+                  placeholder="Explain why you need to reopen this request..."
+                />
+                <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                  {ticket.status === 'RESOLVED' && (
+                    <button
+                      type="button"
+                      className="button button--primary"
+                      disabled={actionBusy}
+                      onClick={() => handleStudentAction({
+                        message: replyText.trim() || 'Student confirmed the resolution and closed the request.',
+                        kind: 'close',
+                        status: 'CLOSED',
+                        successLabel: 'Request closed.',
+                      })}
+                    >
+                      Confirm & close request
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="button button--outline"
+                    disabled={actionBusy || !replyText.trim()}
+                    onClick={() => handleStudentAction({
+                      message: replyText.trim(),
+                      kind: 'reopen',
+                      status: 'REOPENED',
+                      successLabel: 'Request reopened for further review.',
+                    })}
+                  >
+                    Reopen request
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!replyText.trim()) return setActionError('Write a short message before sending.');
+                  return handleStudentAction({
+                    message: replyText.trim(),
+                    kind: 'response',
+                    successLabel: 'Your reply has been added to the request.',
+                  });
+                }}
+                style={{ display: 'grid', gap: '0.75rem' }}
+              >
+                <textarea
+                  className="text-input"
+                  rows={3}
+                  maxLength={1500}
+                  value={replyText}
+                  onChange={(e) => setReplyText(e.target.value)}
+                  placeholder={
+                    ticket.status === 'WAITING_FOR_STUDENT'
+                      ? 'Provide the information requested by the support team...'
+                      : 'Share an update or additional context for the support team...'
+                  }
+                  required
+                />
+                <div>
+                  <button type="submit" className="button button--primary" disabled={actionBusy}>
+                    {actionBusy ? <span className="button-spinner" /> : 'Send response'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </section>
+
+          {['RESOLVED', 'CLOSED'].includes(ticket.status) && (
+            <section className="detail-panel">
+              <div className="detail-panel__heading">
+                <span className="detail-panel__icon">
+                  <Sparkles size={17} />
+                </span>
+                <div>
+                  <p className="eyebrow">FEEDBACK</p>
+                  <h2>How was the support experience?</h2>
+                </div>
+              </div>
+
+              {feedbackError && <Notice kind="error">{feedbackError}</Notice>}
+              {feedbackSuccess && <Notice kind="success">{feedbackSuccess}</Notice>}
+
+              {ticket.feedback ? (
+                <div className="ops-ai-grid">
+                  <div>
+                    <span className="eyebrow">YOUR RATING</span>
+                    <strong>{ticket.feedback.rating} / 5</strong>
+                  </div>
+                  {ticket.feedback.comment && (
+                    <div>
+                      <span className="eyebrow">YOUR COMMENT</span>
+                      <strong>{ticket.feedback.comment}</strong>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <form onSubmit={handleFeedbackSubmit} style={{ display: 'grid', gap: '0.75rem' }}>
+                  <label className="form-field">
+                    <span className="field-label">Rating (1 to 5)</span>
+                    <select
+                      className="text-input"
+                      value={rating}
+                      onChange={(e) => setRating(e.target.value)}
+                    >
+                      <option value={5}>5 — Very helpful</option>
+                      <option value={4}>4 — Helpful</option>
+                      <option value={3}>3 — Satisfactory</option>
+                      <option value={2}>2 — Needs improvement</option>
+                      <option value={1}>1 — Unsatisfactory</option>
+                    </select>
+                  </label>
+                  <label className="form-field">
+                    <span className="field-label">Optional comment</span>
+                    <textarea
+                      className="text-input"
+                      rows={2}
+                      maxLength={1000}
+                      value={feedbackComment}
+                      onChange={(e) => setFeedbackComment(e.target.value)}
+                      placeholder="Share anything that worked well or could be improved..."
+                    />
+                  </label>
+                  <div>
+                    <button type="submit" className="button button--primary" disabled={feedbackBusy}>
+                      {feedbackBusy ? <span className="button-spinner" /> : 'Submit feedback'}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </section>
+          )}
         </section>
 
         <aside className="ticket-detail-aside">
@@ -387,6 +602,16 @@ export default function TicketDetails() {
               <span><UserRound size={15} /> Assigned contact</span>
               <strong>{ticket.assigned_staff || 'Awaiting assignment'}</strong>
             </div>
+
+            {ticket.sla_due_at && (
+              <div className="detail-side-item">
+                <span><Clock3 size={15} /> Target resolution</span>
+                <strong>
+                  {formatDate(ticket.sla_due_at)}
+                  {ticket.is_overdue ? ' (Overdue)' : ''}
+                </strong>
+              </div>
+            )}
           </div>
 
           <div className="detail-help-card">
