@@ -58,6 +58,16 @@ function assignedName(ticket) {
     || 'Unassigned';
 }
 
+function getAnalysisMethod(mode) {
+  const methods = {
+    llm: 'Gemini AI',
+    rule_fallback: 'Rule-based fallback',
+    safety_gateway: 'Safety gateway',
+  };
+
+  return methods[mode] || 'Not available';
+}
+
 export default function ManageTicket() {
   const { ticketId } = useParams();
   const { user, token } = useAuth();
@@ -101,12 +111,30 @@ export default function ManageTicket() {
     || ticket?.ai_result
     || {};
 
+  const hasAIAnalysis = Boolean(
+    ticket?.ai_prediction || ticket?.ai_analysis || ticket?.ai_result,
+  );
+
   const evidence = useMemo(
     () => Array.isArray(prediction.evidence)
       ? prediction.evidence
       : prediction.evidence ? [prediction.evidence] : [],
     [prediction.evidence],
   );
+
+  const confidence = prediction.confidence !== null
+    && prediction.confidence !== undefined
+    && Number.isFinite(Number(prediction.confidence))
+    ? Math.round(Number(prediction.confidence) * 100)
+    : null;
+
+  const analysisMethod = getAnalysisMethod(prediction.analysis_mode);
+
+  const suggestedPriority =
+    prediction.priority_recommendation || prediction.priority;
+
+  const suggestedDepartment =
+    prediction.recommended_department_key || prediction.department_key;
 
   const handleAssign = () => {
     setError('');
@@ -254,9 +282,6 @@ export default function ManageTicket() {
     && !ticket.assignee
     && !ticket.assignee_id;
 
-  const suggestedPriority = prediction.priority_recommendation || prediction.priority;
-  const suggestedDepartment = prediction.recommended_department_key || prediction.department_key;
-
   return (
     <>
       {/* Page heading */}
@@ -386,15 +411,15 @@ export default function ManageTicket() {
             )}
           </motion.section>
 
-          {/* AI classification */}
+          {/* AI Analysis Report */}
           <motion.section
             className="ops-panel ops-ticket-section"
             variants={revealUp}
           >
             <div className="ops-panel__heading">
               <div>
-                <p className="eyebrow">AI CONTEXT</p>
-                <h2>Classification and evidence</h2>
+                <p className="eyebrow">AI ANALYSIS REPORT</p>
+                <h2>How the concern was analysed</h2>
               </div>
               <motion.span
                 className="ops-ai-badge"
@@ -402,67 +427,201 @@ export default function ManageTicket() {
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.3, duration: 0.4 }}
               >
-                Recommendation
+                {hasAIAnalysis ? 'Analysis complete' : 'No analysis data'}
               </motion.span>
             </div>
 
-            <motion.div
-              className="ops-ai-grid"
-              variants={staggerContainer}
-              initial="hidden"
-              animate="visible"
-            >
-              {[
-                {
-                  label: 'Suggested category',
-                  value: titleCase(prediction.category || ticket.category || 'General'),
-                },
-                {
-                  label: 'Suggested subcategory',
-                  value: titleCase(prediction.subcategory || ticket.subcategory || 'Not specified'),
-                },
-                {
-                  label: 'Suggested priority',
-                  value: titleCase(suggestedPriority || ticket.priority || 'Not specified'),
-                },
-                {
-                  label: 'Suggested department',
-                  value: titleCase(suggestedDepartment || ticket.department || 'Not specified'),
-                },
-              ].map((item) => (
-                <motion.div key={item.label} variants={revealUp}>
-                  <span>{item.label}</span>
-                  <strong>{item.value}</strong>
-                </motion.div>
-              ))}
-            </motion.div>
-
-            {evidence.length > 0 && (
-              <motion.div
-                className="ops-evidence"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.3, duration: 0.5 }}
-              >
-                <span>Evidence from the student's message</span>
+            {!hasAIAnalysis ? (
+              <div className="ops-empty">
+                <FileText size={22} />
+                <h3>AI analysis is unavailable</h3>
+                <p>
+                  No saved AI prediction was returned for this request.
+                  This may be an older request or one submitted without AI analysis.
+                </p>
+              </div>
+            ) : (
+              <>
+                {/* Classification */}
                 <div>
-                  {evidence.map((phrase, index) => (
-                    <motion.q
-                      key={`${phrase}-${index}`}
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.35 + index * 0.1 }}
-                    >
-                      {phrase}
-                    </motion.q>
-                  ))}
+                  <p className="eyebrow">1. CONCERN CLASSIFICATION</p>
+                  <p>
+                    The system identified the following category and subcategory
+                    from the student's submitted message.
+                  </p>
                 </div>
-              </motion.div>
-            )}
 
-            <p className="ops-ai-disclaimer">
-              AI suggestions support staff review and are not a final university decision.
-            </p>
+                <motion.div
+                  className="ops-ai-grid"
+                  variants={staggerContainer}
+                  initial="hidden"
+                  animate="visible"
+                >
+                  {[
+                    {
+                      label: 'Detected category',
+                      value: prediction.category
+                        ? titleCase(prediction.category)
+                        : 'Not provided',
+                    },
+                    {
+                      label: 'Detected subcategory',
+                      value: prediction.subcategory
+                        ? titleCase(prediction.subcategory)
+                        : 'Not provided',
+                    },
+                    {
+                      label: 'Recommended priority',
+                      value: suggestedPriority
+                        ? titleCase(suggestedPriority)
+                        : 'Not provided',
+                    },
+                    {
+                      label: 'Recommended department',
+                      value: suggestedDepartment
+                        ? titleCase(suggestedDepartment)
+                        : 'Not provided',
+                    },
+                  ].map((item) => (
+                    <motion.div key={item.label} variants={revealUp}>
+                      <span>{item.label}</span>
+                      <strong>{item.value}</strong>
+                    </motion.div>
+                  ))}
+                </motion.div>
+
+                {/* Evidence */}
+                <motion.div
+                  className="ops-evidence"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.3, duration: 0.5 }}
+                >
+                  <span>2. EVIDENCE FROM THE STUDENT'S MESSAGE</span>
+
+                  {evidence.length > 0 ? (
+                    <div>
+                      {evidence.map((phrase, index) => (
+                        <motion.q
+                          key={`${phrase}-${index}`}
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: 0.35 + index * 0.1 }}
+                        >
+                          {phrase}
+                        </motion.q>
+                      ))}
+                    </div>
+                  ) : (
+                    <p>
+                      No individual evidence phrases were returned by the analysis.
+                    </p>
+                  )}
+                </motion.div>
+
+                {/* Priority and department explanation */}
+                <div>
+                  <p className="eyebrow">3. ROUTING AND PRIORITY</p>
+
+                  <div className="ops-ai-grid">
+                    <div>
+                      <span>Priority recommendation</span>
+                      <strong>
+                        {suggestedPriority
+                          ? titleCase(suggestedPriority)
+                          : 'Not provided'}
+                      </strong>
+                    </div>
+
+                    <div>
+                      <span>Department recommendation</span>
+                      <strong>
+                        {suggestedDepartment
+                          ? titleCase(suggestedDepartment)
+                          : 'Not provided'}
+                      </strong>
+                    </div>
+                  </div>
+
+                  <p>
+                    The system provides a priority recommendation and maps
+                    the detected concern to a suggested department.
+                    These recommendations are subject to staff review.
+                  </p>
+                </div>
+
+                {/* Technical analysis information */}
+                <div>
+                  <p className="eyebrow">4. ANALYSIS INFORMATION</p>
+
+                  <div className="ops-ai-grid">
+                    <div>
+                      <span>Analysis method</span>
+                      <strong>{analysisMethod}</strong>
+                    </div>
+
+                    <div>
+                      <span>System confidence estimate</span>
+                      <strong>
+                        {confidence !== null ? `${confidence}%` : 'Not available'}
+                      </strong>
+                    </div>
+                  </div>
+
+                  {prediction.analysis_mode === 'llm' && (
+                    <p>
+                      The concern was processed using the language-model
+                      analysis path.
+                    </p>
+                  )}
+
+                  {prediction.analysis_mode === 'rule_fallback' && (
+                    <p>
+                      The language-model analysis was not used successfully.
+                      The system used its rule-based fallback instead.
+                    </p>
+                  )}
+
+                  {prediction.analysis_mode === 'safety_gateway' && (
+                    <p>
+                      The safety gateway handled this concern through
+                      the configured safety-review path.
+                    </p>
+                  )}
+                </div>
+
+                {/* Human review */}
+                <div>
+                  <p className="eyebrow">5. HUMAN REVIEW</p>
+
+                  <div className="ops-ai-grid">
+                    <div>
+                      <span>Review requirement</span>
+                      <strong>
+                        {prediction.requires_human_review === true
+                          ? 'Human review required'
+                          : prediction.requires_human_review === false
+                            ? 'No additional review flag'
+                            : 'Not specified'}
+                      </strong>
+                    </div>
+                  </div>
+
+                  {prediction.requires_human_review === true && (
+                    <Notice kind="info">
+                      This concern has been flagged for human review.
+                      Staff should review the original message before taking action.
+                    </Notice>
+                  )}
+                </div>
+
+                <p className="ops-ai-disclaimer">
+                  AI-generated classifications and recommendations are intended
+                  to assist staff. They do not replace human judgement or
+                  constitute a final university decision.
+                </p>
+              </>
+            )}
           </motion.section>
 
           {/* Resolution */}
