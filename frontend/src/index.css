@@ -1375,3 +1375,54 @@ td {
   background: var(--forest);
   border-radius: 2px 2px 0 0;
 }
+
+.ops-ai-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ops-ai-status--available {
+  color: #397a68;
+}
+
+.ops-ai-status--missing {
+  color: #929292;
+}
+
+.ops-ai-report {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.ops-ai-explanation,
+.ops-ai-evidence,
+.ops-ai-review {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ops-ai-explanation h3,
+.ops-ai-evidence h3,
+.ops-ai-review h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.ops-ai-explanation p,
+.ops-ai-review p {
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+
+.ops-ai-meta {
+  margin-top: 4px;
+}
