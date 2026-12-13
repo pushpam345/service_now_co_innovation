@@ -154,8 +154,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .topbar-kicker span { padding: 0 4px; color: #c4cbc1; }
 .topbar-title { margin: 0; color: #30443f; font-size: 13px; font-weight: 750; }
 .topbar__right { gap: 17px; }
-.demo-indicator { display: inline-flex; align-items: center; gap: 7px; color: #86938b; font-size: 10px; }
-.demo-indicator > span { width: 6px; height: 6px; border-radius: 50%; background: #c99f54; box-shadow: 0 0 0 3px #f5eedf; }
+.demo-indicator { display: inline-flex; align-items: center; gap: 7px; color: #655F57; font-size: 11px; font-weight: 600; }
+.demo-indicator > span { width: 7px; height: 7px; border-radius: 50%; background: #c99f54; box-shadow: 0 0 0 3px #f5eedf; }
+.demo-indicator--live > span { background: #397a68; box-shadow: 0 0 0 3px #e3f0eb; }
 .topbar-notifications { border-color: #e8ece4; background: #fffefa; }
 .notification-dot { position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border: 1px solid #fff; border-radius: 50%; background: #cf8069; }
 .topbar-profile { display: inline-flex; align-items: center; gap: 9px; padding: 0; border: 0; background: transparent; color: #435650; }
@@ -1426,6 +1427,92 @@ td {
 
 .ops-ai-meta {
   margin-top: 4px;
+}
+
+/* Urgent Safety Banner */
+.urgent-safety-card {
+  margin: 0 0 24px;
+  padding: 22px 24px;
+  border: 1px solid #E5B9B1;
+  border-radius: 16px;
+  background: #FDF5F3;
+  box-shadow: 0 10px 28px rgba(154, 67, 57, .08);
+}
+
+.urgent-safety-card__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.urgent-safety-card__icon {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: #9A4339;
+  background: #F6E2DD;
+}
+
+.urgent-safety-card__head .eyebrow {
+  margin-bottom: 4px;
+  color: #9A4339;
+}
+
+.urgent-safety-card__head h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+
+.urgent-safety-card__notice {
+  margin: 14px 0 16px;
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.urgent-safety-contacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.urgent-safety-contact {
+  padding: 13px 15px;
+  border: 1px solid #EDD5CF;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.urgent-safety-contact__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  color: #8D3A30;
+  font-size: 13px;
+}
+
+.urgent-safety-contact__title span {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #F7E8E4;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.urgent-safety-contact p {
+  margin: 8px 0 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
 }
 
 @media (prefers-reduced-motion: reduce) {

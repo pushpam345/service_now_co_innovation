@@ -69,6 +69,30 @@ const rules = [
 ];
 
 function buildDemoAnalysis(message) {
+  const urgentSafety = /\b(?:kill\s+myself|end\s+my\s+life|suicid(?:e|al)|hurt\s+myself|self[\s-]?harm|do\s+not\s+want\s+to\s+live|don'?t\s+want\s+to\s+live|hurt\s+someone|immediate\s+danger|overdos(?:e|ing))\b/i.test(message);
+  if (urgentSafety) {
+    return {
+      requires_clarification: false,
+      clarification_question: null,
+      summary: 'Student message contains urgent safety language requiring immediate human review.',
+      urgent_help_required: true,
+      analysis_mode: 'safety_gateway',
+      concerns: [
+        {
+          id: `draft-${Date.now()}-urgent`,
+          category: 'wellbeing',
+          subcategory: 'urgent_safety_review',
+          priority_recommendation: 'URGENT',
+          confidence: 0.99,
+          recommended_department_key: 'student_wellbeing',
+          evidence: [message.trim().slice(0, 120)],
+          requires_human_review: true,
+        },
+      ],
+      demo_mode: true,
+    };
+  }
+
   const concerns = rules
     .filter((rule) => rule.pattern.test(message))
     .map((rule, index) => {

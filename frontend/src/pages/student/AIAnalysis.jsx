@@ -9,6 +9,8 @@ import {
   CircleHelp,
   FileCheck2,
   Info,
+  PhoneCall,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   Users,
@@ -53,6 +55,28 @@ export default function AIAnalysis() {
   const allSelected = selectedCount === concerns.length && concerns.length > 0;
   const result = pendingAnalysis?.result;
   const isDemo = result?.demo_mode === true;
+  const urgentHelpRequired = Boolean(result?.urgent_help_required);
+  const emergencyResources = result?.emergency_resources || {
+    notice:
+      'UniCare AI is a support navigation tool, not an emergency or clinical service. If you are in immediate danger or worried you might hurt yourself or someone else, please reach immediate human help right now.',
+    contacts: [
+      {
+        label: 'Campus Emergency / Security (Demo)',
+        action: 'Call Campus 24/7 Duty Desk: +1-555-0100 (Demo)',
+        available: '24/7',
+      },
+      {
+        label: 'National Crisis Lifeline',
+        action: 'Call or text 988 (US/Canada) or local emergency services (911 / 112 / 999)',
+        available: '24/7',
+      },
+      {
+        label: 'On-Call Student Support Officer (Demo)',
+        action: 'Walk into Student Wellbeing Centre or request immediate human callback',
+        available: 'Same-day urgent response',
+      },
+    ],
+  };
 
   const analysisMethod = {
     llm: 'Gemini AI',
@@ -172,6 +196,39 @@ export default function AIAnalysis() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {urgentHelpRequired && (
+        <motion.section
+          className="urgent-safety-card"
+          role="alert"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <div className="urgent-safety-card__head">
+            <span className="urgent-safety-card__icon">
+              <ShieldAlert size={20} />
+            </span>
+            <div>
+              <p className="eyebrow">IMMEDIATE HUMAN SUPPORT</p>
+              <h2>You do not have to go through this alone.</h2>
+            </div>
+          </div>
+          <p className="urgent-safety-card__notice">{emergencyResources.notice}</p>
+          <div className="urgent-safety-contacts">
+            {(emergencyResources.contacts || []).map((contact) => (
+              <div className="urgent-safety-contact" key={contact.label}>
+                <div className="urgent-safety-contact__title">
+                  <PhoneCall size={15} />
+                  <strong>{contact.label}</strong>
+                  <span>{contact.available}</span>
+                </div>
+                <p>{contact.action}</p>
+              </div>
+            ))}
+          </div>
+        </motion.section>
+      )}
 
       <div className="review-layout">
         <section className="review-main">

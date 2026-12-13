@@ -7,6 +7,7 @@ import {
   LogOut, Menu, Plus, UserRound, X,
 } from 'lucide-react';
 import BrandMark from '../common/BrandMark';
+import { USE_MOCK_API } from '../../services/config';
 import { useAuth } from '../../context/AuthContext';
 import { useAppData } from '../../context/AppDataContext';
 import { initials } from '../../utils/format';
@@ -233,8 +234,8 @@ export default function AppShell() {
           </div>
 
           <div className="topbar__right">
-            <span className="demo-indicator">
-              <span /> Prototype workspace
+            <span className={`demo-indicator ${USE_MOCK_API ? '' : 'demo-indicator--live'}`}>
+              <span /> {USE_MOCK_API ? 'Prototype workspace' : 'Live FastAPI backend'}
             </span>
 
             <button
@@ -269,7 +270,7 @@ export default function AppShell() {
         <footer className="app-footer">
           <span>UniCare AI</span>
           <span>Student support, made easier.</span>
-          <span><Activity size={13} /> Demo environment</span>
+          <span><Activity size={13} /> {USE_MOCK_API ? 'Demo environment' : 'Connected to FastAPI'}</span>
         </footer>
       </main>
     </div>
