@@ -1516,6 +1516,10 @@ td {
 }
 
 /* Readability & tactile polish (preserving original palette and compact sidebar) */
+h1, h2 {
+  text-wrap: balance;
+}
+
 .stat-card > strong,
 .ops-stat > strong,
 .ops-workload-card__split strong,
@@ -1532,20 +1536,93 @@ td {
   transform: scale(0.98);
 }
 
-.portal-card__role { font-size: 11px; }
-.portal-card__description { font-size: 13px; color: #5E6A63; }
-.portal-card__action { font-size: 12.5px; }
-.portal-select__note,
-.portal-select__footer { font-size: 11.5px; color: #67736C; }
+/* Keep sidebar crisp, compact, and single-line without awkward wrapping */
+.sidebar-link,
+.ops-nav__link {
+  font-size: 12.5px;
+  white-space: nowrap;
+}
 
-.ops-nav__link { font-size: 12.5px; }
-.ops-table th { font-size: 11px; color: #65726B; }
-.ops-table td,
-.ops-table__id { font-size: 12.5px; }
-.ops-table__title { font-size: 11.5px; color: #65726B; }
-.ticket-card p { font-size: 12.5px; color: #5C6862; }
+.sidebar__campus strong,
+.sidebar-user__details strong,
+.ops-sidebar__workspace strong,
+.ops-sidebar__identity strong {
+  font-size: 11.5px;
+}
+
+.sidebar__campus small,
+.sidebar-user__details span,
+.ops-sidebar__workspace small,
+.ops-sidebar__identity small,
+.ops-sidebar__footnote {
+  font-size: 10.5px;
+}
+
+.sidebar-label,
+.ops-nav-label {
+  font-size: 10px;
+}
+
+.sidebar-help strong {
+  font-size: 11.5px;
+}
+
+.sidebar-help div > span {
+  font-size: 10.5px;
+}
+
+/* Main workspace readability */
+.portal-select__header > span { font-size: 12px; }
+.portal-select__intro { font-size: 15px; }
+.portal-card__role { font-size: 11px; }
+.portal-card > strong { font-size: 21px; }
+.portal-card__description { font-size: 13px; color: #5E6A63; line-height: 1.6; }
+.portal-card__action { font-size: 13px; }
+.portal-select__note,
+.portal-select__footer { font-size: 12px; color: #67736C; }
+
+.topbar-kicker,
+.ops-topbar__eyebrow { font-size: 11px; color: var(--muted); }
+.topbar-profile__name,
+.ops-topbar__name { font-size: 13px; }
+.app-footer,
+.ops-footer { font-size: 12px; color: var(--muted); }
+
+.stat-card__top,
+.ops-stat__top { font-size: 12.5px; }
+.stat-card > small,
+.ops-stat > small,
+.ops-chart-card__heading p,
+.ops-activity-strip,
+.ops-workload-card__copy,
+.ops-workload-card__split small,
+.empty-panel p,
+.ops-empty p,
+.ops-chart-empty span { font-size: 12.5px; }
+
+.ticket-card h3 { font-size: 15px; }
+.ticket-card p { font-size: 13px; color: #5C6862; }
 .ticket-card__meta,
-.ticket-card__foot { font-size: 11.5px; color: #69756E; }
+.ticket-card__foot { font-size: 12px; color: #69756E; }
+
+.status-pill,
+.ops-priority,
+.ops-role-pill { font-size: 11.5px; }
+
+.example-chip,
+.example-prompts__label,
+.privacy-note,
+.submit-reassurance,
+.textarea-footer,
+.ops-login__security,
+.auth-story__bottom { font-size: 12px; }
+
+.orbit-note { font-size: 11px; }
+
+.ops-table th { font-size: 11.5px; color: #65726B; }
+.ops-table td,
+.ops-table__id { font-size: 13px; }
+.ops-table__title { font-size: 12px; color: #65726B; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
