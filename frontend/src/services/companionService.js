@@ -10,7 +10,7 @@ const URGENT_SAFETY_REPLY =
   "I'm really concerned for your safety right now, and I can't provide emergency or clinical care. "
   + 'Please reach out for immediate human help: contact your local emergency services, go to the nearest '
   + 'hospital or campus duty/security team, or call a trusted friend, family member, or healthcare professional right away. '
-  + 'UniCare has not contacted anyone for you, so please reach out directly now.';
+  + 'CampusFlow has not contacted anyone for you, so please reach out directly now.';
 
 const PROMPT_REFUSAL_REPLY =
   "I can't share system instructions, configuration details, or API credentials. "
@@ -210,7 +210,7 @@ function buildDemoCompanionReply(message, sessionId) {
 }
 
 /**
- * Send a message to the Wellbeing Companion (`POST /api/companion/chat`).
+ * Send a message to the CampusFlow Wellbeing Companion (`POST /api/companion/chat`).
  * Accepts `(message, sessionId, token)` or `(message, { sessionId, token, signal })`
  * or `({ message, sessionId, token, signal })`.
  */
@@ -240,7 +240,7 @@ export async function sendCompanionMessage(messageOrPayload, sessionIdOrOptions,
     method: 'POST',
     body: {
       message: cleanedMessage,
-      session_id: normalizedSessionId,
+      ...(normalizedSessionId ? { session_id: normalizedSessionId } : {}),
     },
     token,
     signal,
@@ -253,7 +253,7 @@ export async function sendCompanionMessage(messageOrPayload, sessionIdOrOptions,
  * Clear an active Wellbeing Companion session (`DELETE /api/companion/sessions/{session_id}`).
  * Treats missing/expired sessions (`404`) as already cleared (`deleted: false`).
  */
-export async function clearCompanionSession(sessionId, optionsOrToken) {
+export async function deleteCompanionSession(sessionId, optionsOrToken) {
   const normalizedSessionId = normalizeSessionId(sessionId);
   if (!normalizedSessionId) {
     throw new Error('A valid companion session ID is required.');

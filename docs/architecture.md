@@ -1,4 +1,4 @@
-# UniCare AI — Backend Architecture
+# CampusFlow — Backend Architecture
 
 **Owner:** Abdul Wasay (Student 2 — Backend, Database & Authentication)
 

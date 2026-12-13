@@ -33,7 +33,7 @@ export async function apiRequest(
   } catch (networkError) {
     if (networkError?.name === 'AbortError') throw networkError;
     throw new ApiError(
-      'Cannot reach the UniCare server. Check your connection and ensure the backend is running.',
+      'Cannot reach the CampusFlow server. Check your connection and ensure the backend is running.',
       { status: 0 },
     );
   }

@@ -1,4 +1,4 @@
-# UniCare AI — Integration Testing Guide
+# CampusFlow — Integration Testing Guide
 
 **Primary Owner:** Student 5 (Workflow, Routing, Assignment & Integration)
 

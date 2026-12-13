@@ -1,11 +1,18 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from datetime import datetime, timezone
+import re
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.core.dependencies import get_current_user, require_roles, serialize_user
+from app.core.security import hash_password
 from app.database.connection import get_db
-from app.schemas.auth import UserProfileUpdate
+from app.schemas.auth import StaffCreateRequest, UserProfileUpdate
 from app.schemas.tickets import UserAdminPatchRequest
 
 router = APIRouter(prefix="/api/users", tags=["Users"])
+
+EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 @router.get("/me")
@@ -89,6 +96,97 @@ def list_users(
         item["open_tickets"] = open_counts.get(item["id"], 0)
         users.append(item)
     return {"users": users}
+
+
+@router.post("/staff", status_code=status.HTTP_201_CREATED)
+@router.post("", status_code=status.HTTP_201_CREATED)
+def create_staff_user(
+    payload: StaffCreateRequest,
+    _admin: dict = Depends(require_roles("ADMIN")),
+):
+    """Register a new STAFF or ADMIN account (administrator-only)."""
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Full name is required.")
+
+    email = payload.email.strip().lower()
+    if not EMAIL_REGEX.match(email):
+        raise HTTPException(status_code=400, detail="Enter a valid email address.")
+
+    target_role = (payload.role or "STAFF").strip().upper()
+    if target_role not in {"STAFF", "ADMIN"}:
+        raise HTTPException(
+            status_code=400,
+            detail="Staff registration only supports STAFF or ADMIN roles.",
+        )
+
+    staff_title = (payload.staff_title or "").strip() or (
+        "System Administrator" if target_role == "ADMIN" else "Student Support Officer"
+    )
+    phone = (payload.phone or "").strip()
+    now = datetime.now(timezone.utc).isoformat()
+    prefix = "admin" if target_role == "ADMIN" else "staff"
+    user_id = f"{prefix}-{uuid4().hex[:10]}"
+
+    with get_db() as conn:
+        existing = conn.execute(
+            "SELECT id FROM users WHERE lower(email) = ?",
+            (email,),
+        ).fetchone()
+        if existing is not None:
+            raise HTTPException(
+                status_code=400,
+                detail="An account with this email already exists.",
+            )
+
+        dept_key = payload.department_key.strip().lower() if payload.department_key else None
+        if target_role == "STAFF" and not dept_key:
+            raise HTTPException(
+                status_code=400,
+                detail="Department is required when registering a staff member.",
+            )
+
+        dept_name = "Student Services"
+        resolved_dept_key = None
+        if dept_key:
+            dept_row = conn.execute(
+                "SELECT key, name FROM departments WHERE lower(key) = ? AND is_active = true",
+                (dept_key,),
+            ).fetchone()
+            if dept_row is None:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Selected department was not found or is inactive.",
+                )
+            resolved_dept_key = dept_row["key"]
+            dept_name = dept_row["name"]
+
+        conn.execute(
+            """
+            INSERT INTO users (
+                id, name, email, password_hash, role, student_id, programme,
+                year, department, department_key, staff_title, phone, is_active, created_at
+            ) VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, ?, ?, ?, ?, true, ?)
+            """,
+            (
+                user_id,
+                name,
+                email,
+                hash_password(payload.password),
+                target_role,
+                dept_name,
+                resolved_dept_key,
+                staff_title,
+                phone,
+                now,
+            ),
+        )
+        conn.commit()
+        row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+
+    created_user = serialize_user(row)
+    created_user["open_tickets"] = 0
+    return {"user": created_user}
 
 
 @router.patch("/{user_id}")

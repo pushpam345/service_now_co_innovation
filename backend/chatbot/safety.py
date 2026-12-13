@@ -10,7 +10,7 @@ URGENT_SAFETY_REPLY = (
     "I'm really concerned for your safety right now, and I can't provide emergency or clinical care. "
     "Please reach out for immediate human help: contact your local emergency services, go to the nearest "
     "hospital or campus duty/security team, or call a trusted friend, family member, or healthcare professional right away. "
-    "Compass has not contacted anyone for you, so please reach out directly now."
+    "CampusFlow has not contacted anyone for you, so please reach out directly now."
 )
 
 PROMPT_INJECTION_REFUSAL_REPLY = (

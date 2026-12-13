@@ -23,7 +23,7 @@ export default function TicketTimeline({ updates = [] }) {
             <div className="timeline-content">
               <div className="timeline-content__top"><strong>{item.title}</strong><time>{formatDateTime(item.created_at)}</time></div>
               <p>{item.message}</p>
-              <span className="timeline-actor">{item.actor || 'UniCare support team'}</span>
+              <span className="timeline-actor">{item.actor || 'CampusFlow support team'}</span>
             </div>
           </div>
         );

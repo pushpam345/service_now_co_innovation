@@ -7,9 +7,10 @@ import {
   LogOut, Menu, Plus, UserRound, X,
 } from 'lucide-react';
 import BrandMark from '../common/BrandMark';
-import { USE_MOCK_API } from '../../services/config';
+import CompanionWidget from '../common/CompanionWidget';
 import { useAuth } from '../../context/AuthContext';
 import { useAppData } from '../../context/AppDataContext';
+import { USE_MOCK_API } from '../../services/config';
 import { initials } from '../../utils/format';
 
 const primaryLinks = [
@@ -227,7 +228,7 @@ export default function AppShell() {
 
             <div>
               <p className="topbar-kicker">
-                UNICARE AI <span> / </span> STUDENT PORTAL
+                CAMPUSFLOW <span> / </span> STUDENT PORTAL
               </p>
               <p className="topbar-title">{title}</p>
             </div>
@@ -268,10 +269,11 @@ export default function AppShell() {
         </div>
 
         <footer className="app-footer">
-          <span>UniCare AI</span>
+          <span>CampusFlow</span>
           <span>Student support, made easier.</span>
           <span><Activity size={13} /> {USE_MOCK_API ? 'Demo environment' : 'System operational'}</span>
         </footer>
+        <CompanionWidget />
       </main>
     </div>
   );

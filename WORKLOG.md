@@ -14,7 +14,7 @@
   - Connected backend `urgent_help_required` / `emergency_resources` payload to a dedicated **Immediate Human Support** card in `AIAnalysis.jsx` (and matching demo fallback in `aiService.js`).
   - Updated `AppShell.jsx` & `StaffAdminShell.jsx` status text to show **`Support online`** / **`System operational`** when connected to the live backend (`!USE_MOCK_API`).
   - Kept the team's original layout, colors, and `motion` animations intact while adding tactile `:active` feedback, `prefers-reduced-motion` support, WCAG text contrast tweaks, Login hero spacing so `.story-orbit` never overlaps the paragraph, form `spellCheck={false}` / `aria-live` accessibility, and removing unused `App.css` + decorative em dashes (`—`).
-  - Added `frontend/src/services/companionService.js` (`sendCompanionMessage`, `clearCompanionSession`) connecting the frontend services layer to `/api/companion/chat` and `/api/companion/sessions/{session_id}` (with matching `USE_MOCK_API` demo fallback).
+  - Added `frontend/src/services/companionService.js` (`sendCompanionMessage`, `deleteCompanionSession`) supporting `CompanionWidget.jsx` with `/api/companion/chat`, `/api/companion/sessions/{session_id}`, and `USE_MOCK_API` demo fallback, synced with the `CampusFlow` rebrand on `dev`.
 
 ## Files changed
 - **Backend (`feature/backend-auth-database`):** `backend/main.py`, `backend/app/**`, `backend/safety.py`, `backend/fallback.py`, `backend/classifier.py`, `backend/router.py`, `backend/referrals.py`, `backend/requirements.txt`, `backend/.env.example`, `backend/test_api.py`, `docs/architecture.md`, `docs/database-schema.md`

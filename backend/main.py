@@ -28,7 +28,7 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
-    description="UniCare AI & Compass — Student support triage, auth, and ticket backend",
+    description="CampusFlow — Student support triage, auth, and ticket backend",
     version=settings.VERSION,
     lifespan=lifespan,
 )
@@ -72,7 +72,7 @@ class ReferralStatusPatchRequest(BaseModel):
 
 @app.get("/")
 def home():
-    return {"message": "UniCare AI / Compass API is running"}
+    return {"message": "CampusFlow API is running"}
 
 
 @app.get("/health")

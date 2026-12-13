@@ -58,7 +58,7 @@ export default function AIAnalysis() {
   const urgentHelpRequired = Boolean(result?.urgent_help_required);
   const emergencyResources = result?.emergency_resources || {
     notice:
-      'UniCare AI is a support navigation tool, not an emergency or clinical service. If you are in immediate danger or worried you might hurt yourself or someone else, please reach immediate human help right now.',
+      'CampusFlow is a support navigation tool, not an emergency or clinical service. If you are in immediate danger or worried you might hurt yourself or someone else, please reach immediate human help right now.',
     contacts: [
       {
         label: 'Campus Emergency / Security (Demo)',
@@ -151,7 +151,7 @@ export default function AIAnalysis() {
           </motion.span>
           <h3>Your review space is ready.</h3>
           <p>
-            Once you submit a concern, UniCare will organise the information
+            Once you submit a concern, CampusFlow will organise the information
             here so you can check it.
           </p>
           <Link to="/app/submit" className="button button--primary">
@@ -172,7 +172,7 @@ export default function AIAnalysis() {
         <PageHeading
           eyebrow="AI ANALYSIS · STEP 02"
           title="Your analysis is ready."
-          description="UniCare has analysed your message, identified your concerns and prepared recommendations. Review the findings before submitting your requests."
+          description="CampusFlow has analysed your message, identified your concerns and prepared recommendations. Review the findings before submitting your requests."
           action={
             <Link to="/app/submit" className="back-link">
               <ArrowLeft size={15} /> Edit message

@@ -35,6 +35,16 @@ export async function fetchAdminUsers(token) {
   return response?.users || [];
 }
 
+export async function createStaffUser(payload, token) {
+  if (USE_MOCK_API) throw new Error('Staff registration requires live backend mode.');
+  const response = await apiRequest('/api/users/staff', {
+    method: 'POST',
+    token,
+    body: payload,
+  });
+  return response?.user || response;
+}
+
 export async function updateAdminUser(userId, payload, token) {
   if (USE_MOCK_API) throw new Error('User administration requires live backend mode.');
   const response = await apiRequest(`/api/users/${encodeURIComponent(userId)}`, {

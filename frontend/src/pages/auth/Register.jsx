@@ -35,7 +35,7 @@ export default function Register() {
       <section className="auth-story auth-story--register">
         <div className="auth-story__top"><BrandMark /></div>
         <div className="auth-story__content"><span className="story-kicker"><Sparkles size={14} /> YOUR CAMPUS, WITH YOU</span><h1>A little clarity<br />can make a<br /><em>big difference.</em></h1><p>Create your student account to submit concerns, review AI recommendations, and track university support requests.</p><div className="register-note"><span>✳</span><div><strong>You stay in control.</strong><small>Review every recommendation before a request is created.</small></div></div></div>
-        <div className="auth-story__bottom"><span>UniCare AI · Student support</span><span>02 · CREATE ACCOUNT</span></div>
+        <div className="auth-story__bottom"><span>CampusFlow · Student support</span><span>02 · CREATE ACCOUNT</span></div>
       </section>
       <section className="auth-form-side">
         <div className="auth-form-wrap auth-form-wrap--wide">
@@ -56,7 +56,7 @@ export default function Register() {
             <button className="button button--primary button--wide" type="submit" disabled={loading}>{loading ? <span className="button-spinner" /> : <>{USE_MOCK_API ? 'Create demo account' : 'Create account'} <ArrowRight size={17} /></>}</button>
           </form>
           <p className="auth-switch">Already have an account? <Link to="/login">Sign in <ArrowRight size={14} /></Link></p>
-          <div className="auth-security"><ShieldCheck size={15} /><span>{USE_MOCK_API ? 'Demo-only account storage in this browser. Do not enter real passwords.' : 'Your account is stored securely in the UniCare backend.'}</span></div>
+          <div className="auth-security"><ShieldCheck size={15} /><span>{USE_MOCK_API ? 'Demo-only account storage in this browser. Do not enter real passwords.' : 'Your account is stored securely in the CampusFlow backend.'}</span></div>
         </div>
       </section>
     </main>

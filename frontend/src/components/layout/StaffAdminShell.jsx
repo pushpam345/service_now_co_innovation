@@ -89,12 +89,12 @@ export default function StaffAdminShell() {
         <header className="ops-topbar">
           <div className="ops-topbar__left">
             <button type="button" className="ops-mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Open navigation"><Menu size={19} /></button>
-            <div><p className="ops-topbar__eyebrow">UNICARE AI <span>/</span> {role === 'ADMIN' ? 'ADMINISTRATION' : 'STAFF PORTAL'}</p><p className="ops-topbar__title">{title}</p></div>
+            <div><p className="ops-topbar__eyebrow">CAMPUSFLOW <span>/</span> {role === 'ADMIN' ? 'ADMINISTRATION' : 'STAFF PORTAL'}</p><p className="ops-topbar__title">{title}</p></div>
           </div>
           <div className="ops-topbar__identity"><span className={`ops-role-pill ops-role-pill--${role.toLowerCase()}`}>{role === 'ADMIN' ? 'Administrator' : 'Staff'}</span><span className="ops-topbar__name">{user?.name}</span><span className="ops-avatar ops-avatar--top">{initials(user?.name)}</span></div>
         </header>
         <div className="ops-content" key={location.pathname}><Outlet /></div>
-        <footer className="ops-footer"><span>UniCare AI</span><span>{role === 'ADMIN' ? 'Support operations workspace' : 'Staff support workspace'}</span><span>{USE_MOCK_API ? 'Prototype mode · Role-restricted access' : 'System operational · Role-restricted access'}</span></footer>
+        <footer className="ops-footer"><span>CampusFlow</span><span>{role === 'ADMIN' ? 'Support operations workspace' : 'Staff support workspace'}</span><span>{USE_MOCK_API ? 'Prototype mode · Role-restricted access' : 'System operational · Role-restricted access'}</span></footer>
       </main>
     </div>
   );
