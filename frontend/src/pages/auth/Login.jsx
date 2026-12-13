@@ -61,7 +61,7 @@ export default function Login() {
         <div className="auth-story__top"><BrandMark /></div>
         <div className="auth-story__content">
           <span className="story-kicker"><Sparkles size={14} /> SUPPORT THAT STARTS WITH LISTENING</span>
-          <h1>Campus life is a lot.<br /><em>Getting support</em><br />shouldn't be.</h1>
+          <h1>Campus life<br />is a lot.<br /><em>Getting support</em><br />shouldn't be.</h1>
           <p>One calm place to share what's happening, find the right support, and keep track of what comes next.</p>
           <div className="story-orbit" aria-hidden="true">
             <div className="orbit-ring orbit-ring--one" /><div className="orbit-ring orbit-ring--two" />
