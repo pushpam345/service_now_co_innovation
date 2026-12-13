@@ -71,7 +71,7 @@ export default function Login() {
             <span className="orbit-dot orbit-dot--one" /><span className="orbit-dot orbit-dot--two" />
           </div>
         </div>
-        <div className="auth-story__bottom"><span>Thoughtful support. One connected campus.</span><span>01 — STUDENT PORTAL</span></div>
+        <div className="auth-story__bottom"><span>Thoughtful support. One connected campus.</span><span>01 · STUDENT PORTAL</span></div>
       </section>
 
       <section className="auth-form-side">
