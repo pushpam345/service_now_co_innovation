@@ -335,7 +335,7 @@ export default function StudentDashboard() {
           >
             <div className="path-card__heading">
               <span className="path-card__symbol"><Compass size={18} /></span>
-              <span className="eyebrow">HOW UNICARE USES AI</span>
+              <span className="eyebrow">HOW CAMPUSFLOW USES AI</span>
             </div>
             <h3>From your message to actionable support.</h3>
             <div className="support-steps">

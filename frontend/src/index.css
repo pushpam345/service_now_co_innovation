@@ -992,7 +992,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 
 /* =========================================
-   UNICARE - NAVY & NEUTRAL DASHBOARD THEME
+   CAMPUSFLOW - NAVY & NEUTRAL DASHBOARD THEME
 ========================================= */
 
 /* Welcome banner */
@@ -1426,3 +1426,249 @@ td {
 .ops-ai-meta {
   margin-top: 4px;
 }
+
+/* =========================================
+   STAFF REGISTRATION MODAL & COMPANION DOCK
+========================================= */
+
+.cf-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 29, 25, 0.52);
+  backdrop-filter: blur(4px);
+}
+
+.cf-modal {
+  width: 100%;
+  max-width: 620px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 26px;
+  border: 1px solid #e1e6dc;
+  border-radius: 18px;
+  background: var(--surface, #ffffff);
+  box-shadow: 0 24px 60px rgba(15, 36, 29, 0.22);
+}
+
+.cf-modal__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.cf-modal__header h2 {
+  margin: 4px 0 0;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.cf-modal__form {
+  display: grid;
+  gap: 16px;
+}
+
+.cf-modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid #ebeee7;
+}
+
+.cf-modal__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #64736d;
+  font-size: 12px;
+}
+
+.cf-modal__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.companion-dock {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 45;
+}
+
+.companion-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: #173d37;
+  color: #f7faf7;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 12px 30px rgba(15, 45, 39, 0.24);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.companion-fab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px rgba(15, 45, 39, 0.3);
+}
+
+.companion-panel {
+  width: min(360px, calc(100vw - 32px));
+  max-height: 490px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #dfe5da;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 22px 54px rgba(15, 36, 29, 0.22);
+  overflow: hidden;
+}
+
+.companion-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px;
+  background: #173d37;
+  color: #f4f8f5;
+}
+
+.companion-panel__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.companion-panel__brand strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.companion-panel__brand small {
+  display: block;
+  font-size: 11px;
+  opacity: 0.78;
+}
+
+.companion-panel__icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.companion-panel__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.companion-panel__actions .icon-button {
+  color: #e9f2ed;
+}
+
+.companion-panel__messages {
+  flex: 1;
+  min-height: 220px;
+  max-height: 320px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: #f8faf6;
+}
+
+.companion-msg {
+  max-width: 86%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.companion-msg p {
+  margin: 0;
+}
+
+.companion-msg--companion {
+  align-self: flex-start;
+  background: #ffffff;
+  border: 1px solid #e4e9df;
+  color: #1c2c27;
+}
+
+.companion-msg--student {
+  align-self: flex-end;
+  background: #173d37;
+  color: #f6faf8;
+}
+
+.companion-handoff {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #d5e4dc;
+  background: #eef5f0;
+  font-size: 12px;
+  color: #1f3d34;
+}
+
+.companion-handoff--urgent {
+  border-color: #e8c4bd;
+  background: #fdf2f0;
+  color: #7c2d23;
+}
+
+.companion-handoff p {
+  margin: 4px 0 6px;
+}
+
+.companion-handoff a {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.companion-error {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fdf2f0;
+  color: #8b2e22;
+  font-size: 12px;
+}
+
+.companion-panel__form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid #e7ece3;
+  background: #ffffff;
+}
+
+.companion-panel__form .text-input {
+  flex: 1;
+  min-height: 38px;
+}
+

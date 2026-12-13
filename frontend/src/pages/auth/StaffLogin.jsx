@@ -92,7 +92,7 @@ export default function StaffLogin({ expectedRole = 'STAFF' }) {
           <p className="ops-login__switch">{expectedRole === 'ADMIN' ? 'Staff member?' : 'Administrator?'} <Link to={expectedRole === 'ADMIN' ? '/staff/login' : '/admin/login'}>Go to {expectedRole === 'ADMIN' ? 'staff' : 'administrator'} sign in <ArrowRight size={14} /></Link></p>
           <p className="ops-login__switch ops-login__switch--secondary"><Link to="/">Choose a different portal</Link></p>
           <p className="ops-login__switch ops-login__switch--student">Student? <Link to="/login">Go to student sign in</Link></p>
-          <p className="ops-login__security"><ShieldCheck size={14} /> {USE_MOCK_API ? 'Demo credentials are for local prototype use only.' : 'Role permissions are enforced by the UniCare backend.'}</p>
+          <p className="ops-login__security"><ShieldCheck size={14} /> {USE_MOCK_API ? 'Demo credentials are for local prototype use only.' : 'Role permissions are enforced by the CampusFlow backend.'}</p>
         </div>
       </section>
     </main>
