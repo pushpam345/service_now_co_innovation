@@ -114,6 +114,7 @@ def test_compass_and_unicare_direct_handlers(tmp_path: Path):
             department_key="finance",
             ai_summary=ai_res["summary"],
             ai_prediction=ai_res["concerns"][0],
+            auto_assign=False,  # Preserve OPEN -> manual assign test; auto_assign=True covered in test_assignment.py
         ),
         student_user=student_user,
     )

@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react';
 import BrandMark from '../../components/common/BrandMark';
 import Notice from '../../components/common/Notice';
 import { useAuth } from '../../context/AuthContext';
+import { USE_MOCK_API } from '../../services/config';
 
 export default function Register() {
   const { signUp } = useAuth();
@@ -33,14 +34,14 @@ export default function Register() {
     <main className="auth-page auth-page--register">
       <section className="auth-story auth-story--register">
         <div className="auth-story__top"><BrandMark /></div>
-        <div className="auth-story__content"><span className="story-kicker">YOUR CAMPUS, WITH YOU</span><h1>A little clarity<br />can make a<br /><em>big difference.</em></h1><p>Create a student demo account and explore a simpler way to reach the support already around you.</p><div className="register-note"><span>✳</span><div><strong>You stay in control.</strong><small>Review every recommendation before a request is created.</small></div></div></div>
+        <div className="auth-story__content"><span className="story-kicker">YOUR CAMPUS, WITH YOU</span><h1>A little clarity<br />can make a<br /><em>big difference.</em></h1><p>Create your student account to submit concerns, review AI recommendations, and track university support requests.</p><div className="register-note"><span>✳</span><div><strong>You stay in control.</strong><small>Review every recommendation before a request is created.</small></div></div></div>
         <div className="auth-story__bottom"><span>UniCare AI · Student support</span><span>02 — CREATE ACCOUNT</span></div>
       </section>
       <section className="auth-form-side">
         <div className="auth-form-wrap auth-form-wrap--wide">
           <div className="auth-mobile-brand"><BrandMark /></div>
           <Link to="/login" className="back-link"><ArrowLeft size={15} /> Back to sign in</Link>
-          <div className="auth-heading"><p className="eyebrow">GET STARTED</p><h2>Create your student account.</h2><p>This creates a local demo profile in this browser.</p></div>
+          <div className="auth-heading"><p className="eyebrow">GET STARTED</p><h2>Create your student account.</h2><p>{USE_MOCK_API ? 'This creates a local demo profile in this browser.' : 'Register to submit and track your university support requests.'}</p></div>
           {error && <Notice kind="error">{error}</Notice>}
           <form className="auth-form" onSubmit={handleSubmit}>
             <div className="form-grid form-grid--two">
@@ -52,10 +53,10 @@ export default function Register() {
               <div className="form-field"><label className="field-label" htmlFor="reg-password">Password</label><input id="reg-password" className="text-input" type="password" value={form.password} onChange={update('password')} required minLength={8} placeholder="At least 8 characters" /></div>
               <div className="form-field"><label className="field-label" htmlFor="confirm-password">Confirm password</label><input id="confirm-password" className="text-input" type="password" value={form.confirmPassword} onChange={update('confirmPassword')} required minLength={8} placeholder="Repeat password" /></div>
             </div>
-            <button className="button button--primary button--wide" type="submit" disabled={loading}>{loading ? <span className="button-spinner" /> : <>Create demo account <ArrowRight size={17} /></>}</button>
+            <button className="button button--primary button--wide" type="submit" disabled={loading}>{loading ? <span className="button-spinner" /> : <>{USE_MOCK_API ? 'Create demo account' : 'Create account'} <ArrowRight size={17} /></>}</button>
           </form>
           <p className="auth-switch">Already have an account? <Link to="/login">Sign in <ArrowRight size={14} /></Link></p>
-          <div className="auth-security"><ShieldCheck size={15} /><span>Demo-only account storage in this browser. Do not enter real passwords.</span></div>
+          <div className="auth-security"><ShieldCheck size={15} /><span>{USE_MOCK_API ? 'Demo-only account storage in this browser. Do not enter real passwords.' : 'Your account is stored securely in the UniCare backend.'}</span></div>
         </div>
       </section>
     </main>

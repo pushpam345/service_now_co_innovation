@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.core.dependencies import require_roles
 from app.database.connection import get_db
@@ -9,11 +9,14 @@ router = APIRouter(prefix="/api/departments", tags=["Departments"])
 
 
 @router.get("")
-def list_departments():
+def list_departments(include_inactive: bool = Query(default=False)):
     with get_db() as conn:
-        depts = conn.execute(
-            "SELECT * FROM departments WHERE is_active = true ORDER BY id ASC"
-        ).fetchall()
+        query = (
+            "SELECT * FROM departments ORDER BY id ASC"
+            if include_inactive
+            else "SELECT * FROM departments WHERE is_active = true ORDER BY id ASC"
+        )
+        depts = conn.execute(query).fetchall()
         counts = dict(
             conn.execute(
                 """

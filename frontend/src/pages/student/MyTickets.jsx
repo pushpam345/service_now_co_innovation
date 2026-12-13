@@ -22,7 +22,7 @@ const filters = [
 ];
 
 export default function MyTickets() {
-  const { tickets, ticketsLoading, ticketsError } = useAppData();
+  const { tickets, ticketsLoading, ticketsError, refreshTickets } = useAppData();
 
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
@@ -116,7 +116,12 @@ export default function MyTickets() {
       )}
 
       {ticketsError && (
-        <Notice kind="error">{ticketsError}</Notice>
+        <Notice kind="error">
+          {ticketsError}{' '}
+          <button type="button" className="text-button" onClick={refreshTickets}>
+            Retry
+          </button>
+        </Notice>
       )}
 
       {ticketsLoading && (

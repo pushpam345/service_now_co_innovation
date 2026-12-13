@@ -22,6 +22,7 @@ function isAssignedTo(ticket, user) {
 }
 
 function isInDepartment(ticket, user) {
+  if (String(user?.role).toUpperCase() === 'ADMIN') return true;
   const staffDepartmentKey = user?.department_key;
   if (!staffDepartmentKey) return false;
   if (ticket.department_key) return ticket.department_key === staffDepartmentKey;
@@ -47,19 +48,77 @@ export async function fetchStaffTicket(ticketId, user, token) {
   if (!ticket) return null;
   if (String(user?.role).toUpperCase() === 'ADMIN') return ticket;
   if (!isInDepartment(ticket, user)) return null;
-  const hasAssignment = ticket.assigned_staff || ticket.assigned_staff_id || ticket.assignee || ticket.assignee_id;
-  if (hasAssignment && !isAssignedTo(ticket, user)) return null;
   return ticket;
 }
 
-function ensureDemoWorkflow() {
-  if (!USE_MOCK_API) {
-    throw new Error('Ticket updates are not available because the backend has not published the staff action API contract.');
+export async function fetchDepartmentStaffWorkload(departmentKey, token) {
+  if (USE_MOCK_API) return [];
+  const query = departmentKey ? `?department_key=${encodeURIComponent(departmentKey)}` : '';
+  const response = await apiRequest(`/api/staff/workload${query}`, { token });
+  return response?.staff || [];
+}
+
+export async function assignStaffTicket(
+  ticketId,
+  { staffId = null, unassign = false, reason = '', allowCrossDepartment = false, user } = {},
+  token,
+) {
+  if (USE_MOCK_API) {
+    return unassign ? null : assignDemoTicket(ticketId, user);
   }
+  return apiRequest(`/api/tickets/${encodeURIComponent(ticketId)}/assign`, {
+    method: 'PATCH',
+    token,
+    body: {
+      staff_id: staffId,
+      unassign,
+      reason,
+      allow_cross_department: allowCrossDepartment,
+    },
+  });
+}
+
+export async function saveStaffTicketUpdate(
+  ticketId,
+  { message, kind = 'update', status, isInternal = false, user },
+  token,
+) {
+  if (USE_MOCK_API) {
+    return addDemoTicketUpdate(ticketId, { message, kind, status, user });
+  }
+  return apiRequest(`/api/tickets/${encodeURIComponent(ticketId)}/updates`, {
+    method: 'POST',
+    token,
+    body: {
+      message: message.trim(),
+      kind,
+      ...(status ? { status } : {}),
+      is_internal: Boolean(isInternal),
+    },
+  });
+}
+
+export async function updateTicketReviewMetadata(
+  ticketId,
+  { priority, category, departmentKey, reason = '' },
+  token,
+) {
+  if (USE_MOCK_API) {
+    throw new Error('Metadata review requires live backend mode.');
+  }
+  return apiRequest(`/api/tickets/${encodeURIComponent(ticketId)}`, {
+    method: 'PATCH',
+    token,
+    body: {
+      ...(priority ? { priority } : {}),
+      ...(category ? { category } : {}),
+      ...(departmentKey ? { department_key: departmentKey } : {}),
+      reason,
+    },
+  });
 }
 
 export function assignDemoTicket(ticketId, user) {
-  ensureDemoWorkflow();
   const now = new Date().toISOString();
   const update = {
     id: `staff-${Date.now()}`,
@@ -82,7 +141,6 @@ export function assignDemoTicket(ticketId, user) {
 }
 
 export function addDemoTicketUpdate(ticketId, { message, kind = 'update', status, user }) {
-  ensureDemoWorkflow();
   const trimmedMessage = message.trim();
   if (!trimmedMessage) throw new Error('Add a message before saving this update.');
   const now = new Date().toISOString();

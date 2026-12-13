@@ -1,43 +1,38 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
 from app.core.dependencies import require_roles
-from app.database.connection import get_db
+from app.schemas.tickets import SLAPolicyUpdateRequest
+from app.services.analytics_service import (
+    compute_analytics_summary,
+    list_sla_policies,
+    update_sla_policy,
+)
 
 router = APIRouter(prefix="/api/analytics", tags=["Analytics"])
 
 
 @router.get("/summary")
+@router.get("/overview")
 def analytics_summary(_user: dict = Depends(require_roles("STAFF", "ADMIN"))):
-    with get_db() as conn:
-        total = conn.execute("SELECT COUNT(*) FROM tickets").fetchone()[0]
-        by_status = dict(
-            conn.execute(
-                "SELECT status, COUNT(*) FROM tickets GROUP BY status"
-            ).fetchall()
-        )
-        by_priority = dict(
-            conn.execute(
-                "SELECT priority, COUNT(*) FROM tickets GROUP BY priority"
-            ).fetchall()
-        )
-        by_department = [
-            {"department_key": r[0], "department": r[1], "count": r[2]}
-            for r in conn.execute(
-                """
-                SELECT department_key, department, COUNT(*)
-                FROM tickets
-                GROUP BY department_key, department
-                ORDER BY COUNT(*) DESC
-                """
-            ).fetchall()
-        ]
+    return compute_analytics_summary(_user)
 
-    resolved = by_status.get("RESOLVED", 0) + by_status.get("CLOSED", 0)
-    return {
-        "total_tickets": total,
-        "open_tickets": total - resolved,
-        "resolved_tickets": resolved,
-        "by_status": by_status,
-        "by_priority": by_priority,
-        "by_department": by_department,
-    }
+
+@router.get("/sla-policies")
+def get_sla_policies(_user: dict = Depends(require_roles("STAFF", "ADMIN"))):
+    return list_sla_policies()
+
+
+@router.patch("/sla-policies/{priority}")
+def patch_sla_policy(
+    priority: str,
+    payload: SLAPolicyUpdateRequest,
+    _admin: dict = Depends(require_roles("ADMIN")),
+):
+    try:
+        return update_sla_policy(
+            priority,
+            payload.response_hours,
+            payload.resolution_hours,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))

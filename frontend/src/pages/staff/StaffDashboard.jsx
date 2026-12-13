@@ -32,7 +32,7 @@ const revealUp = {
 };
 
 export default function StaffDashboard() {
-  const { assigned, queue, loading, error } = useStaffTickets();
+  const { assigned, queue, loading, error, refresh } = useStaffTickets();
 
   const visibleTickets = useMemo(() => [...assigned, ...queue], [assigned, queue]);
 
@@ -70,7 +70,12 @@ export default function StaffDashboard() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35 }}
         >
-          <Notice kind="error">{error}</Notice>
+          <Notice kind="error">
+            {error}{' '}
+            <button type="button" className="text-button" onClick={refresh}>
+              Retry
+            </button>
+          </Notice>
         </motion.div>
       )}
 

@@ -1,50 +1,35 @@
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.core.dependencies import get_current_user
-from app.database.connection import get_db
+from app.services.notification_service import (
+    list_user_notifications,
+    mark_all_notifications_read,
+    mark_notification_read,
+)
 
 router = APIRouter(prefix="/api/notifications", tags=["Notifications"])
 
 
 @router.get("/my")
+@router.get("")
 def my_notifications(current_user: dict = Depends(get_current_user)):
-    with get_db() as conn:
-        rows = conn.execute(
-            """
-            SELECT id, title, body, ticket_id, is_read, type, created_at
-            FROM notifications
-            WHERE user_id = ?
-            ORDER BY created_at DESC
-            """,
-            (current_user["id"],),
-        ).fetchall()
-    return {
-        "notifications": [
-            {
-                "id": r["id"],
-                "title": r["title"],
-                "body": r["body"],
-                "ticket_id": r["ticket_id"],
-                "read": bool(r["is_read"]),
-                "type": r["type"],
-                "created_at": r["created_at"],
-            }
-            for r in rows
-        ]
-    }
+    return list_user_notifications(current_user["id"])
+
+
+@router.patch("/read-all")
+def mark_all_read_endpoint(current_user: dict = Depends(get_current_user)):
+    return mark_all_notifications_read(current_user["id"])
 
 
 @router.patch("/{notification_id}/read")
-def mark_notification_read(
+def mark_notification_read_endpoint(
     notification_id: str,
     current_user: dict = Depends(get_current_user),
 ):
-    with get_db() as conn:
-        cur = conn.execute(
-            "UPDATE notifications SET is_read = true WHERE id = ? AND user_id = ?",
-            (notification_id, current_user["id"]),
-        )
-        conn.commit()
-        if cur.rowcount == 0:
-            raise HTTPException(status_code=404, detail="Notification not found.")
-    return {"id": notification_id, "read": True}
+    try:
+        updated = mark_notification_read(notification_id, current_user["id"])
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Notification not found.")
+    return updated

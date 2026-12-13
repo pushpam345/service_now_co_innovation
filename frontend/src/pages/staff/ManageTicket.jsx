@@ -19,13 +19,26 @@ import TicketTimeline from '../../components/tickets/TicketTimeline';
 import { useAuth } from '../../context/AuthContext';
 import { USE_MOCK_API } from '../../services/config';
 import {
-  addDemoTicketUpdate,
-  assignDemoTicket,
+  assignStaffTicket,
+  fetchDepartmentStaffWorkload,
   fetchStaffTicket,
+  saveStaffTicketUpdate,
+  updateTicketReviewMetadata,
 } from '../../services/staffService';
-import { TICKET_STATUSES } from '../../utils/constants';
+import { fetchDepartments } from '../../services/adminService';
+import { CONCERN_CATEGORIES, PRIORITIES } from '../../utils/constants';
 import { formatDate, titleCase } from '../../utils/format';
 import { normalizeRole } from '../../utils/roles';
+
+const ALLOWED_TRANSITIONS = {
+  OPEN: ['OPEN', 'ASSIGNED', 'IN_PROGRESS', 'WAITING_FOR_STUDENT', 'RESOLVED', 'CLOSED'],
+  ASSIGNED: ['ASSIGNED', 'OPEN', 'IN_PROGRESS', 'WAITING_FOR_STUDENT', 'RESOLVED', 'CLOSED'],
+  IN_PROGRESS: ['IN_PROGRESS', 'ASSIGNED', 'WAITING_FOR_STUDENT', 'RESOLVED', 'CLOSED'],
+  WAITING_FOR_STUDENT: ['WAITING_FOR_STUDENT', 'OPEN', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'],
+  RESOLVED: ['RESOLVED', 'CLOSED', 'REOPENED'],
+  CLOSED: ['CLOSED', 'REOPENED'],
+  REOPENED: ['REOPENED', 'ASSIGNED', 'IN_PROGRESS', 'WAITING_FOR_STUDENT', 'RESOLVED', 'CLOSED'],
+};
 
 const revealUp = {
   hidden: { opacity: 0, y: 22 },
@@ -76,11 +89,23 @@ export default function ManageTicket() {
   const [ticket, setTicket] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reloadNonce, setReloadNonce] = useState(0);
   const [actionType, setActionType] = useState('update');
   const [nextStatus, setNextStatus] = useState('');
   const [message, setMessage] = useState('');
+  const [isInternal, setIsInternal] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [assigning, setAssigning] = useState(false);
   const [success, setSuccess] = useState('');
+
+  const [staffOptions, setStaffOptions] = useState([]);
+  const [selectedStaffId, setSelectedStaffId] = useState('');
+  const [departments, setDepartments] = useState([]);
+  const [overridePriority, setOverridePriority] = useState('MEDIUM');
+  const [overrideCategory, setOverrideCategory] = useState('');
+  const [overrideDeptKey, setOverrideDeptKey] = useState('');
+  const [overrideReason, setOverrideReason] = useState('');
+  const [savingReview, setSavingReview] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -90,6 +115,11 @@ export default function ManageTicket() {
         if (active) {
           setTicket(result);
           setNextStatus(result?.status || 'OPEN');
+          setSelectedStaffId(result?.assigned_staff_id || '');
+          setOverridePriority(result?.priority || 'MEDIUM');
+          setOverrideCategory(result?.category || '');
+          setOverrideDeptKey(result?.department_key || '');
+          setError('');
         }
       })
       .catch((loadError) => {
@@ -104,7 +134,22 @@ export default function ManageTicket() {
     return () => {
       active = false;
     };
-  }, [ticketId, user, token]);
+  }, [ticketId, user, token, reloadNonce]);
+
+  useEffect(() => {
+    if (USE_MOCK_API || !ticket?.department_key) return undefined;
+    let active = true;
+    fetchDepartmentStaffWorkload(ticket.department_key, token)
+      .then((list) => { if (active) setStaffOptions(list); })
+      .catch(() => { if (active) setStaffOptions([]); });
+
+    if (isAdmin) {
+      fetchDepartments(token, false)
+        .then((list) => { if (active) setDepartments(list); })
+        .catch(() => { if (active) setDepartments([]); });
+    }
+    return () => { active = false; };
+  }, [ticket?.department_key, token, isAdmin]);
 
   const prediction = ticket?.ai_prediction
     || ticket?.ai_analysis
@@ -136,17 +181,63 @@ export default function ManageTicket() {
   const suggestedDepartment =
     prediction.recommended_department_key || prediction.department_key;
 
-  const handleAssign = () => {
+  const validNextStatuses = ALLOWED_TRANSITIONS[ticket?.status] || ['OPEN', 'ASSIGNED', 'IN_PROGRESS', 'WAITING_FOR_STUDENT', 'RESOLVED', 'CLOSED', 'REOPENED'];
+
+  const handleAssign = async ({ staffId = null, unassign = false } = {}) => {
     setError('');
     setSuccess('');
+    setAssigning(true);
 
     try {
-      const updated = assignDemoTicket(ticket.id || ticket.ticket_id, user);
+      const updated = await assignStaffTicket(
+        ticket.id || ticket.ticket_id,
+        {
+          staffId: staffId ?? (isAdmin ? selectedStaffId || null : user?.id),
+          unassign,
+          user,
+        },
+        token,
+      );
       setTicket(updated);
       setNextStatus(updated.status);
-      setSuccess('This request has been assigned to you.');
+      setSelectedStaffId(updated.assigned_staff_id || '');
+      setSuccess(
+        unassign
+          ? 'This request has been returned to the department queue.'
+          : updated.assigned_staff_id === user?.id
+            ? 'This request has been assigned to you.'
+            : `This request has been assigned to ${updated.assigned_staff}.`,
+      );
     } catch (actionError) {
-      setError(actionError.message || 'Could not assign this request.');
+      setError(actionError.message || 'Could not update the assignment.');
+    } finally {
+      setAssigning(false);
+    }
+  };
+
+  const handleSaveReview = async (event) => {
+    event.preventDefault();
+    setError('');
+    setSuccess('');
+    setSavingReview(true);
+    try {
+      const updated = await updateTicketReviewMetadata(
+        ticket.id || ticket.ticket_id,
+        {
+          priority: overridePriority,
+          category: overrideCategory,
+          departmentKey: isAdmin ? overrideDeptKey : undefined,
+          reason: overrideReason,
+        },
+        token,
+      );
+      setTicket(updated);
+      setOverrideReason('');
+      setSuccess('Ticket classification and routing review saved.');
+    } catch (reviewError) {
+      setError(reviewError.message || 'Could not update ticket classification.');
+    } finally {
+      setSavingReview(false);
     }
   };
 
@@ -156,7 +247,7 @@ export default function ManageTicket() {
     setSuccess('');
 
     if (!message.trim()) {
-      setError('Add a short note so the student can understand what changed.');
+      setError('Add a short note so the team or student can understand what changed.');
       return;
     }
 
@@ -167,29 +258,41 @@ export default function ManageTicket() {
         ? 'request'
         : actionType === 'resolve'
           ? 'resolved'
-          : 'update';
+          : actionType === 'reopen'
+            ? 'reopen'
+            : actionType === 'close'
+              ? 'close'
+              : 'update';
 
       const status = actionType === 'request'
         ? 'WAITING_FOR_STUDENT'
         : actionType === 'resolve'
           ? 'RESOLVED'
-          : nextStatus;
+          : actionType === 'reopen'
+            ? 'REOPENED'
+            : actionType === 'close'
+              ? 'CLOSED'
+              : nextStatus;
 
-      const updated = addDemoTicketUpdate(
+      const updated = await saveStaffTicketUpdate(
         ticket.id || ticket.ticket_id,
-        { message, kind, status, user },
+        { message, kind, status, isInternal, user },
+        token,
       );
 
       setTicket(updated);
       setNextStatus(updated.status);
       setMessage('');
+      setIsInternal(false);
 
       setSuccess(
-        actionType === 'request'
-          ? 'Information request sent to the student.'
-          : actionType === 'resolve'
-            ? 'Request marked as resolved.'
-            : 'Request update saved.',
+        isInternal
+          ? 'Internal staff note saved (hidden from student).'
+          : actionType === 'request'
+            ? 'Information request sent to the student.'
+            : actionType === 'resolve'
+              ? 'Request marked as resolved.'
+              : 'Request update saved.',
       );
     } catch (actionError) {
       setError(actionError.message || 'Could not save this update.');
@@ -238,7 +341,12 @@ export default function ManageTicket() {
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          <Notice kind="error">{error}</Notice>
+          <Notice kind="error">
+            {error}{' '}
+            <button type="button" className="text-button" onClick={() => setReloadNonce((n) => n + 1)}>
+              Retry
+            </button>
+          </Notice>
         </motion.div>
       </>
     );
@@ -330,21 +438,15 @@ export default function ManageTicket() {
         )}
       </AnimatePresence>
 
-      {!USE_MOCK_API && !isAdmin && (
-        <Notice kind="info">
-          Staff update and assignment endpoints are not available in the current backend contract. The request is shown read-only.
-        </Notice>
-      )}
-
       {USE_MOCK_API && !isAdmin && (
         <Notice kind="info">
           Prototype mode: staff actions update the shared student ticket history and in-app notification record in this browser.
         </Notice>
       )}
 
-      {isAdmin && (
-        <Notice kind="info">
-          Administrator view is read-only. Staff workflow actions are restricted to the assigned team.
+      {ticket.is_overdue && (
+        <Notice kind="error">
+          SLA target resolution deadline ({formatDate(ticket.sla_due_at)}) has passed. Prioritize review and student update.
         </Notice>
       )}
 
@@ -658,132 +760,254 @@ export default function ManageTicket() {
             <TicketTimeline updates={ticket.updates || ticket.history || []} />
           </motion.section>
 
-          {/* Staff actions */}
-          {!isAdmin && USE_MOCK_API && (
-            <motion.section
-              className="ops-panel ops-action-panel"
-              variants={revealUp}
-            >
-              <div className="ops-panel__heading">
-                <div>
-                  <p className="eyebrow">STAFF ACTION</p>
-                  <h2>Keep the student informed</h2>
-                </div>
-                <motion.span
-                  initial={{ rotate: -15, scale: 0.8 }}
-                  animate={{ rotate: 0, scale: 1 }}
-                  transition={{ duration: 0.5 }}
-                >
-                  <ClipboardCheck size={18} />
-                </motion.span>
+          {/* Staff / Admin assignment, classification review, and status actions */}
+          <motion.section
+            className="ops-panel ops-action-panel"
+            variants={revealUp}
+          >
+            <div className="ops-panel__heading">
+              <div>
+                <p className="eyebrow">{isAdmin ? 'ADMINISTRATION & ASSIGNMENT' : 'STAFF ACTION'}</p>
+                <h2>{isAdmin ? 'Manage assignment and status' : 'Keep the student informed'}</h2>
               </div>
+              <motion.span
+                initial={{ rotate: -15, scale: 0.8 }}
+                animate={{ rotate: 0, scale: 1 }}
+                transition={{ duration: 0.5 }}
+              >
+                <ClipboardCheck size={18} />
+              </motion.span>
+            </div>
 
-              {unassigned && (
-                <motion.div
-                  className="ops-assign-row"
-                  initial={{ opacity: 0, x: -12 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.45 }}
+            {!isAdmin && unassigned && (
+              <motion.div
+                className="ops-assign-row"
+                initial={{ opacity: 0, x: -12 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.45 }}
+              >
+                <span>
+                  <strong>Not assigned yet</strong>
+                  <small>
+                    Assign this department request to your account to begin.
+                  </small>
+                </span>
+
+                <motion.button
+                  type="button"
+                  className="button button--outline"
+                  disabled={assigning}
+                  onClick={() => handleAssign({ staffId: user?.id })}
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.97 }}
                 >
-                  <span>
-                    <strong>Not assigned yet</strong>
-                    <small>
-                      Assign this department request to your account to begin.
-                    </small>
-                  </span>
+                  {assigning ? 'Assigning...' : 'Assign to me'}
+                </motion.button>
+              </motion.div>
+            )}
 
-                  <motion.button
-                    type="button"
-                    className="button button--outline"
-                    onClick={handleAssign}
-                    whileHover={{ y: -2 }}
-                    whileTap={{ scale: 0.97 }}
-                  >
-                    Assign to me
-                  </motion.button>
-                </motion.div>
-              )}
-
-              <form onSubmit={handleSubmitUpdate}>
-                <div className="ops-action-fields">
+            {!USE_MOCK_API && (
+              <div className="ops-assign-row" style={{ flexWrap: 'wrap', gap: '0.75rem' }}>
+                <div style={{ flex: '1 1 220px' }}>
                   <label className="form-field">
-                    <span className="field-label">Action</span>
+                    <span className="field-label">Assign / reassign staff</span>
                     <select
                       className="text-input"
-                      value={actionType}
-                      onChange={(event) => setActionType(event.target.value)}
+                      value={selectedStaffId}
+                      onChange={(e) => setSelectedStaffId(e.target.value)}
                     >
-                      <option value="update">Post an update</option>
-                      <option value="request">Request more information</option>
-                      <option value="resolve">Resolve this request</option>
+                      <option value="">Unassigned (department queue)</option>
+                      {staffOptions.map((member) => (
+                        <option key={member.id} value={member.id}>
+                          {member.name} ({member.open_tickets} open)
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-end' }}>
+                  <button
+                    type="button"
+                    className="button button--outline"
+                    disabled={assigning || !selectedStaffId}
+                    onClick={() => handleAssign({ staffId: selectedStaffId })}
+                  >
+                    {assigning ? 'Saving...' : 'Assign selected'}
+                  </button>
+                  {!unassigned && (
+                    <button
+                      type="button"
+                      className="button button--outline"
+                      disabled={assigning}
+                      onClick={() => handleAssign({ unassign: true })}
+                    >
+                      Return to queue
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {!USE_MOCK_API && (
+              <form onSubmit={handleSaveReview} style={{ marginBottom: '1.25rem', paddingBottom: '1.25rem', borderBottom: '1px solid #e7ece6' }}>
+                <p className="eyebrow" style={{ marginBottom: '0.5rem' }}>CLASSIFICATION & PRIORITY REVIEW</p>
+                <div className="ops-action-fields">
+                  <label className="form-field">
+                    <span className="field-label">Priority</span>
+                    <select
+                      className="text-input"
+                      value={overridePriority}
+                      onChange={(e) => setOverridePriority(e.target.value)}
+                    >
+                      {PRIORITIES.map((p) => (
+                        <option key={p} value={p}>{titleCase(p)}</option>
+                      ))}
                     </select>
                   </label>
 
-                  <AnimatePresence>
-                    {actionType === 'update' && (
-                      <motion.label
-                        className="form-field"
-                        initial={{ opacity: 0, x: 10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: 10 }}
-                        transition={{ duration: 0.25 }}
-                      >
-                        <span className="field-label">Status</span>
-                        <select
-                          className="text-input"
-                          value={nextStatus}
-                          onChange={(event) => setNextStatus(event.target.value)}
-                        >
-                          {TICKET_STATUSES.map((status) => (
-                            <option key={status} value={status}>
-                              {titleCase(status)}
-                            </option>
-                          ))}
-                        </select>
-                      </motion.label>
-                    )}
-                  </AnimatePresence>
-                </div>
+                  <label className="form-field">
+                    <span className="field-label">Category</span>
+                    <select
+                      className="text-input"
+                      value={overrideCategory}
+                      onChange={(e) => setOverrideCategory(e.target.value)}
+                    >
+                      {!CONCERN_CATEGORIES.includes(overrideCategory) && overrideCategory && (
+                        <option value={overrideCategory}>{overrideCategory}</option>
+                      )}
+                      {CONCERN_CATEGORIES.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </label>
 
+                  {isAdmin && departments.length > 0 && (
+                    <label className="form-field">
+                      <span className="field-label">Department</span>
+                      <select
+                        className="text-input"
+                        value={overrideDeptKey}
+                        onChange={(e) => setOverrideDeptKey(e.target.value)}
+                      >
+                        {departments.map((d) => (
+                          <option key={d.key} value={d.key}>{d.name}</option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                </div>
+                <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <input
+                    className="text-input"
+                    style={{ flex: '1 1 240px' }}
+                    value={overrideReason}
+                    onChange={(e) => setOverrideReason(e.target.value)}
+                    placeholder="Optional note explaining why priority/category was adjusted"
+                    maxLength={500}
+                  />
+                  <button type="submit" className="button button--outline" disabled={savingReview}>
+                    {savingReview ? 'Saving...' : 'Save classification'}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            <form onSubmit={handleSubmitUpdate}>
+              <div className="ops-action-fields">
                 <label className="form-field">
-                  <span className="field-label">
-                    {actionType === 'request'
+                  <span className="field-label">Action</span>
+                  <select
+                    className="text-input"
+                    value={actionType}
+                    onChange={(event) => setActionType(event.target.value)}
+                  >
+                    <option value="update">Post an update</option>
+                    <option value="request">Request more information</option>
+                    <option value="resolve">Resolve this request</option>
+                    {ticket.status === 'RESOLVED' && <option value="close">Close request</option>}
+                    {['RESOLVED', 'CLOSED'].includes(ticket.status) && <option value="reopen">Reopen request</option>}
+                  </select>
+                </label>
+
+                <AnimatePresence>
+                  {actionType === 'update' && (
+                    <motion.label
+                      className="form-field"
+                      initial={{ opacity: 0, x: 10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: 10 }}
+                      transition={{ duration: 0.25 }}
+                    >
+                      <span className="field-label">Status</span>
+                      <select
+                        className="text-input"
+                        value={nextStatus}
+                        onChange={(event) => setNextStatus(event.target.value)}
+                      >
+                        {validNextStatuses.map((status) => (
+                          <option key={status} value={status}>
+                            {titleCase(status)}
+                          </option>
+                        ))}
+                      </select>
+                    </motion.label>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {!USE_MOCK_API && actionType === 'update' && (
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem', fontSize: '0.9rem' }}>
+                  <input
+                    type="checkbox"
+                    checked={isInternal}
+                    onChange={(e) => setIsInternal(e.target.checked)}
+                  />
+                  <span>Internal staff-only note (not visible to the student)</span>
+                </label>
+              )}
+
+              <label className="form-field">
+                <span className="field-label">
+                  {isInternal
+                    ? 'Internal staff note'
+                    : actionType === 'request'
                       ? 'What information is needed?'
                       : actionType === 'resolve'
                         ? 'Resolution summary'
                         : 'Message for the student'}
-                  </span>
+                </span>
 
-                  <textarea
-                    className="text-input ops-action-message"
-                    value={message}
-                    onChange={(event) => setMessage(event.target.value)}
-                    maxLength={1500}
-                    rows={4}
-                    placeholder="Write a clear, respectful note..."
-                    required
-                  />
-                </label>
+                <textarea
+                  className="text-input ops-action-message"
+                  value={message}
+                  onChange={(event) => setMessage(event.target.value)}
+                  maxLength={1500}
+                  rows={4}
+                  placeholder={isInternal ? 'Write an internal note for staff/admins...' : 'Write a clear, respectful note...'}
+                  required
+                />
+              </label>
 
-                <div className="ops-action-footer">
-                  <span>
-                    <UserRound size={14} />
-                    This update will appear in the student's timeline and notifications.
-                  </span>
+              <div className="ops-action-footer">
+                <span>
+                  <UserRound size={14} />
+                  {isInternal
+                    ? 'Internal notes remain hidden from the student portal.'
+                    : "This update will appear in the student's timeline and notifications."}
+                </span>
 
-                  <motion.button
-                    type="submit"
-                    className="button button--primary"
-                    disabled={saving}
-                    whileHover={!saving ? { y: -2 } : {}}
-                    whileTap={!saving ? { scale: 0.97 } : {}}
-                  >
-                    {saving ? <span className="button-spinner" /> : 'Save update'}
-                  </motion.button>
-                </div>
-              </form>
-            </motion.section>
-          )}
+                <motion.button
+                  type="submit"
+                  className="button button--primary"
+                  disabled={saving}
+                  whileHover={!saving ? { y: -2 } : {}}
+                  whileTap={!saving ? { scale: 0.97 } : {}}
+                >
+                  {saving ? <span className="button-spinner" /> : 'Save update'}
+                </motion.button>
+              </div>
+            </form>
+          </motion.section>
         </motion.div>
 
         {/* Right-side details */}
@@ -825,6 +1049,13 @@ export default function ManageTicket() {
                 label: 'Category',
                 value: titleCase(ticket.category || 'General'),
               },
+              ...(ticket.sla_due_at
+                ? [{
+                    icon: ShieldAlert,
+                    label: 'Target SLA',
+                    value: `${formatDate(ticket.sla_due_at)}${ticket.is_overdue ? ' (Overdue)' : ''}`,
+                  }]
+                : []),
             ].map((item, index) => (
               <motion.div
                 key={item.label}
@@ -839,6 +1070,18 @@ export default function ManageTicket() {
               </motion.div>
             ))}
           </motion.section>
+
+          {Array.isArray(ticket.assignment_history) && ticket.assignment_history.length > 0 && (
+            <motion.section className="ops-panel ops-detail-card" variants={revealUp}>
+              <p className="eyebrow">ASSIGNMENT HISTORY</p>
+              {ticket.assignment_history.map((entry) => (
+                <div key={entry.id} style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '0.2rem' }}>
+                  <strong>{entry.assigned_staff_name || 'Unassigned queue'} ({entry.assignment_mode})</strong>
+                  <small style={{ color: '#64736d' }}>{entry.reason}</small>
+                </div>
+              ))}
+            </motion.section>
+          )}
 
           <motion.div
             className="ops-private-note"

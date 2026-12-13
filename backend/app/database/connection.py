@@ -79,6 +79,9 @@ class _QueryAdapter:
     def commit(self):
         self._session.commit()
 
+    def rollback(self):
+        self._session.rollback()
+
 
 class _ResultWrapper:
     def __init__(self, sa_result):
@@ -123,13 +126,55 @@ def get_db():
     adapter = _QueryAdapter(session)
     try:
         yield adapter
+    except Exception:
+        session.rollback()
+        raise
     finally:
         session.close()
+
+
+def _ensure_schema_columns(eng) -> None:
+    """Safely add new columns to pre-existing tables without dropping data."""
+    from sqlalchemy import inspect, text
+
+    inspector = inspect(eng)
+    required = {
+        "sla_policies": {
+            "policy_source": "VARCHAR(32) NOT NULL DEFAULT 'demonstration_default'",
+        },
+        "tickets": {
+            "idempotency_key": "VARCHAR(128)",
+            "department_id": "INTEGER",
+            "requires_human_review": "BOOLEAN NOT NULL DEFAULT FALSE",
+            "response_due_at": "VARCHAR(64)",
+            "resolved_at": "VARCHAR(64)",
+        },
+        "ticket_updates": {
+            "actor_id": "VARCHAR(64)",
+            "actor_role": "VARCHAR(20)",
+            "is_internal": "BOOLEAN NOT NULL DEFAULT FALSE",
+        },
+        "notifications": {
+            "event_key": "VARCHAR(160)",
+        },
+    }
+
+    with eng.begin() as conn:
+        for table_name, columns in required.items():
+            if not inspector.has_table(table_name):
+                continue
+            existing = {col["name"] for col in inspector.get_columns(table_name)}
+            for col_name, col_def in columns.items():
+                if col_name not in existing:
+                    conn.execute(
+                        text(f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_def}")
+                    )
 
 
 def init_db() -> None:
     eng = _active_engine()
     Base.metadata.create_all(bind=eng)
+    _ensure_schema_columns(eng)
     now = datetime.now(timezone.utc).isoformat()
 
     with SessionLocal(bind=eng) as db:
