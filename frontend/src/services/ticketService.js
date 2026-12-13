@@ -26,7 +26,7 @@ function seedTickets() {
       created_at: daysAgo(4, 11), updated_at: daysAgo(1, 14),
       updates: [
         { id: 'u248-1', title: 'Concern submitted', message: 'Your concern was received and recorded.', actor: 'You', created_at: daysAgo(4, 11), kind: 'created' },
-        { id: 'u248-2', title: 'Assigned to Finance Office', message: 'Your request has been routed to the Finance Office.', actor: 'UniCare routing', created_at: daysAgo(3, 9), kind: 'assigned' },
+        { id: 'u248-2', title: 'Assigned to Finance Office', message: 'Your request has been routed to the Finance Office.', actor: 'CampusFlow routing', created_at: daysAgo(3, 9), kind: 'assigned' },
         { id: 'u248-3', title: 'Review in progress', message: 'The team is checking the scholarship disbursement record.', actor: 'Finance Support Desk', created_at: daysAgo(1, 14), kind: 'update' },
       ],
     },

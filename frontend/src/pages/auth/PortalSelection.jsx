@@ -34,7 +34,7 @@ export default function PortalSelection() {
     <main className="portal-select">
       <header className="portal-select__header"><BrandMark /><span><ShieldCheck size={15} /> Secure role-based access</span></header>
       <section className="portal-select__content">
-        <p className="eyebrow">UNICARE AI · CAMPUS SUPPORT</p>
+        <p className="eyebrow">CAMPUSFLOW · CAMPUS SUPPORT</p>
         <h1>Choose your workspace.</h1>
         <p className="portal-select__intro">Select the portal that matches your role. You’ll be taken to the correct sign-in page.</p>
         <div className="portal-select__grid">
@@ -50,7 +50,7 @@ export default function PortalSelection() {
         </div>
         <p className="portal-select__note">Your account role determines which workspace and information you can access.</p>
       </section>
-      <footer className="portal-select__footer"><span>UniCare AI</span><span>Thoughtful support. One connected campus.</span></footer>
+      <footer className="portal-select__footer"><span>CampusFlow</span><span>Thoughtful support. One connected campus.</span></footer>
     </main>
   );
 }

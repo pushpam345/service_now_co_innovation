@@ -31,7 +31,7 @@ const defaultDemoStaff = {
 
 const defaultDemoAdmin = {
   id: 'admin-demo-001',
-  name: 'UniCare Administrator',
+  name: 'CampusFlow Administrator',
   email: DEMO_ADMIN_CREDENTIALS.email,
   role: 'ADMIN',
   department: 'Student Services',

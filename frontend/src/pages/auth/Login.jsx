@@ -100,7 +100,7 @@ export default function Login() {
             </div>
 
             <button className="button button--primary button--wide auth-submit" type="submit" disabled={loading}>
-              {loading ? <span className="button-spinner" /> : <>Continue to UniCare <ArrowRight size={17} /></>}
+              {loading ? <span className="button-spinner" /> : <>Continue to CampusFlow <ArrowRight size={17} /></>}
             </button>
           </form>
 

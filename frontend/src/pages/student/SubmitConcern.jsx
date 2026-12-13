@@ -282,7 +282,7 @@ export default function SubmitConcern() {
           >
             <Sparkles size={16} />
             <span>
-              UniCare may suggest a category and support team.{' '}
+              CampusFlow may suggest a category and support team.{' '}
               <strong>You decide</strong> whether to confirm and create a
               request.
             </span>
