@@ -12,6 +12,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import PageHeading from '../../components/common/PageHeading';
 import Notice from '../../components/common/Notice';
 import { useAuth } from '../../context/AuthContext';
+import { USE_MOCK_API } from '../../services/config';
 import { initials } from '../../utils/format';
 
 const fieldVariants = {
@@ -213,7 +214,9 @@ export default function Profile() {
               <p className="eyebrow">PERSONAL INFORMATION</p>
               <h2>Basic details</h2>
               <p>
-                These details are stored locally in the demo workspace.
+                {USE_MOCK_API
+                  ? 'These details are stored locally in the demo workspace.'
+                  : 'Your profile details are synced with your CampusFlow account.'}
               </p>
             </div>
 
