@@ -174,7 +174,7 @@ def auto_assign_ticket_in_tx(
             assigned_staff_id=None,
             assigned_staff_name=None,
             assigned_by_id=actor_user["id"],
-            assigned_by_name="UniCare Auto-Router",
+            assigned_by_name="CampusFlow Auto-Router",
             assigned_by_role="SYSTEM",
             assignment_mode="unassigned_queue",
             reason=f"No active staff available in {department_name}; queued for department/admin pickup.",
@@ -201,7 +201,7 @@ def auto_assign_ticket_in_tx(
         INSERT INTO ticket_updates (
             id, ticket_id, title, message, actor, actor_id, actor_role,
             old_status, new_status, kind, is_internal, created_at
-        ) VALUES (?, ?, 'Assigned to staff', ?, 'UniCare Auto-Assignment', ?, 'SYSTEM', 'OPEN', 'ASSIGNED', 'assigned', false, ?)
+        ) VALUES (?, ?, 'Assigned to staff', ?, 'CampusFlow Auto-Assignment', ?, 'SYSTEM', 'OPEN', 'ASSIGNED', 'assigned', false, ?)
         """,
         (
             f"upd-{uuid4().hex[:10]}",
@@ -220,7 +220,7 @@ def auto_assign_ticket_in_tx(
         assigned_staff_id=chosen["id"],
         assigned_staff_name=chosen["name"],
         assigned_by_id=actor_user["id"],
-        assigned_by_name="UniCare Auto-Assignment",
+        assigned_by_name="CampusFlow Auto-Assignment",
         assigned_by_role="SYSTEM",
         assignment_mode="auto",
         reason=f"Lowest active workload in {department_name} ({chosen['open_tickets']} open).",
