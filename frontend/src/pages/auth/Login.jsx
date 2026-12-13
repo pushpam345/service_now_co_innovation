@@ -61,7 +61,7 @@ export default function Login() {
         <div className="auth-story__top"><BrandMark /></div>
         <div className="auth-story__content">
           <span className="story-kicker"><Sparkles size={14} /> SUPPORT THAT STARTS WITH LISTENING</span>
-          <h1>Campus life is a lot.<br /><em>Getting support</em><br />shouldn't be.</h1>
+          <h1>Campus life<br />is a lot.<br /><em>Getting support</em><br />shouldn't be.</h1>
           <p>One calm place to share what's happening, find the right support, and keep track of what comes next.</p>
           <div className="story-orbit" aria-hidden="true">
             <div className="orbit-ring orbit-ring--one" /><div className="orbit-ring orbit-ring--two" />
@@ -71,7 +71,7 @@ export default function Login() {
             <span className="orbit-dot orbit-dot--one" /><span className="orbit-dot orbit-dot--two" />
           </div>
         </div>
-        <div className="auth-story__bottom"><span>Thoughtful support. One connected campus.</span><span>01 — STUDENT PORTAL</span></div>
+        <div className="auth-story__bottom"><span>Thoughtful support. One connected campus.</span><span>01 · STUDENT PORTAL</span></div>
       </section>
 
       <section className="auth-form-side">
@@ -88,7 +88,7 @@ export default function Login() {
 
           <form className="auth-form" onSubmit={handleSubmit}>
             <label className="field-label" htmlFor="email">Student email</label>
-            <input id="email" className="text-input" type="email" autoComplete="username" placeholder="you@university.edu" value={email} onChange={(event) => setEmail(event.target.value)} required />
+            <input id="email" className="text-input" type="email" autoComplete="username" spellCheck={false} placeholder="you@university.edu" value={email} onChange={(event) => setEmail(event.target.value)} required />
 
             <div className="field-label-row">
               <label className="field-label" htmlFor="password">Password</label>

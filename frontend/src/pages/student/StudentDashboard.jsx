@@ -86,7 +86,7 @@ export default function StudentDashboard() {
     >
       <motion.div variants={itemVariants}>
         <PageHeading
-          eyebrow="YOUR AI-POWERED STUDENT SPACE"
+          eyebrow="YOUR STUDENT SPACE"
           title={`Good to see you, ${firstName}.`}
           description="Share what's happening in your own words. Our AI helps identify your concerns and guide them towards the right support."
         />
@@ -387,7 +387,7 @@ export default function StudentDashboard() {
       <motion.section className="category-strip" variants={itemVariants}>
         <div>
           <p className="eyebrow">WHAT OUR AI CAN HELP IDENTIFY</p>
-          <h2>Big concerns, small questions — all welcome.</h2>
+          <h2>Big concerns, small questions, all welcome.</h2>
         </div>
         <div className="category-tags">
           <span><BookOpen size={14} /> Academics</span>

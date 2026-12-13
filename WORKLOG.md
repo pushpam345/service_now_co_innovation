@@ -1,47 +1,40 @@
-# Work Log – Student 2 (Abdul Wasay — Backend, Database & Authentication)
+# Work Log – Student 2 (Abdul Wasay — Backend, Database, Auth & UI Polish)
 
-**Branch:** `feature/backend-auth-database` (branched off `dev`)
+**Merged Branches:**
+- `feature/backend-auth-database` (merged into `dev`)
+- `feat/ui-polish` (UI polish, accessibility, safety UI connection, and live-mode status)
 
 ## Completed
-- Built the FastAPI modular backend architecture matching `UniCare_AI_Five_Member_Task_Division.md` (`backend/app/main.py`, `core/`, `database/`, `models/`, `schemas/`, `api/v1/`, `services/`, `migrations/`, `tests/`) while keeping `backend/main.py` working for existing scripts.
-- Implemented SQLAlchemy 2.0 ORM models (`User`, `Department`, `SLAPolicy`, `Ticket`, `AIPrediction`, `TicketUpdate`, `Notification`, `Feedback`) + `database/base.py`, `database/session.py`, and PostgreSQL/Supabase migration SQL (`app/migrations/001_initial_postgres_schema.sql`).
-- Configured `DATABASE_URL` in `.env.example` to accept any **Supabase / Neon / PostgreSQL** URI (`postgresql://...`), with automatic zero-config SQLite fallback (`unicare_demo.db`) when running locally without keys.
-- Implemented `bcrypt` password hashing, `HS256` JWT authentication (`POST /api/auth/login`, `POST /api/auth/register`), and RBAC permissions (`core/dependencies.py`, `core/permissions.py`) across `STUDENT`, `STAFF`, and `ADMIN`.
-- Implemented `POST /api/ai/analyze` matching `frontend/src/services/aiService.js`, combining pre-LLM safety escalation, Gemini structured extraction, and deterministic keyword fallback (`backend/fallback.py` + `backend/safety.py`).
-- Preserved Pushpam's original Compass endpoints (`POST /api/triage`, `/api/services`, `/api/referrals`).
-- Added unit + live HTTP tests (`backend/test_api.py` and `backend/app/tests/test_auth_tickets.py`) and updated `docs/architecture.md` + `docs/database-schema.md`.
+- Built the FastAPI modular backend architecture matching `UniCare_AI_Five_Member_Task_Division.md` (`backend/app/main.py`, `core/`, `database/`, `models/`, `schemas/`, `api/v1/`, `services/`, `migrations/`, `tests/`) while preserving `backend/main.py`.
+- Implemented SQLAlchemy 2.0 ORM models (`User`, `Department`, `SLAPolicy`, `Ticket`, `AIPrediction`, `TicketUpdate`, `Notification`, `Feedback`) + PostgreSQL/Supabase migration SQL (`001_initial_postgres_schema.sql`) and `.env.example` placeholders, with automatic SQLite local fallback (`unicare_demo.db`).
+- Implemented `bcrypt` password hashing, `HS256` JWT authentication (`POST /api/auth/login`, `/register`), and RBAC permissions (`STUDENT`, `STAFF`, `ADMIN`).
+- Implemented `POST /api/ai/analyze` with pre-LLM crisis safety gateway (`backend/safety.py`), Gemini extraction (`classifier.py`), and deterministic keyword fallback (`backend/fallback.py`), alongside Pushpam's `POST /api/triage`.
+- Implemented ticket, department, notification, and analytics endpoints consumed by the React frontend.
+- Completed final frontend polish and safety UI pass on `feat/ui-polish` (preserving Jahnavi's `motion` animations):
+  - Connected backend `urgent_help_required` / `emergency_resources` payload to a dedicated **Immediate Human Support** card in `AIAnalysis.jsx` (and matching demo fallback in `aiService.js`).
+  - Updated `AppShell.jsx`, `StaffAdminShell.jsx`, `SubmitConcern.jsx`, `Profile.jsx`, and `AdminDashboard.jsx` status text so live mode shows accurate operational copy (`Support online`, `System operational`, `Protected student intake`) instead of hardcoded demo labels when `!USE_MOCK_API`.
+  - Kept the team's original layout, colors, and `motion` animations intact while adding tactile `:active` feedback, `prefers-reduced-motion` support, WCAG text contrast tweaks, Login hero spacing so `.story-orbit` never overlaps the paragraph, form `spellCheck={false}` / `aria-live` accessibility, removing unused `App.css` + decorative em dashes (`—`), and aligning the Wellbeing Companion dock and Staff Registration modal tokens with the CampusFlow navy/paper palette.
 
 ## Files changed
-- `backend/main.py`, `backend/app/main.py`
-- `backend/requirements.txt`, `backend/.env.example`
-- `backend/classifier.py`, `backend/router.py`, `backend/safety.py`, `backend/fallback.py`, `backend/referrals.py`
-- `backend/app/core/` (`config.py`, `security.py`, `dependencies.py`, `permissions.py`)
-- `backend/app/database/` (`base.py`, `session.py`, `connection.py`)
-- `backend/app/models/` (`entities.py`)
-- `backend/app/schemas/` (`auth.py`, `tickets.py`, `ai.py`)
-- `backend/app/services/` (`ai_service.py`, `ticket_service.py`)
-- `backend/app/api/v1/` (`auth.py`, `users.py`, `departments.py`, `tickets.py`, `ai.py`, `notifications.py`, `analytics.py`)
-- `backend/app/migrations/001_initial_postgres_schema.sql`
-- `backend/app/tests/test_auth_tickets.py`, `backend/test_api.py`
-- `docs/architecture.md`, `docs/database-schema.md`, `WORKLOG.md`
+- **Backend (`feature/backend-auth-database`):** `backend/main.py`, `backend/app/**`, `backend/safety.py`, `backend/fallback.py`, `backend/classifier.py`, `backend/router.py`, `backend/referrals.py`, `backend/requirements.txt`, `backend/.env.example`, `backend/test_api.py`, `docs/architecture.md`, `docs/database-schema.md`
+- **Frontend polish (`feat/ui-polish`):** `frontend/src/index.css`, `frontend/src/components/layout/AppShell.jsx`, `frontend/src/components/layout/StaffAdminShell.jsx`, `frontend/src/components/common/Notice.jsx`, `frontend/src/components/common/CompanionWidget.jsx`, `frontend/src/pages/student/AIAnalysis.jsx`, `frontend/src/pages/student/StudentDashboard.jsx`, `frontend/src/pages/student/SubmitConcern.jsx`, `frontend/src/pages/student/Profile.jsx`, `frontend/src/pages/admin/AdminDashboard.jsx`, `frontend/src/pages/auth/Login.jsx`, `frontend/src/pages/auth/StaffLogin.jsx`, `frontend/src/pages/auth/Register.jsx`, `frontend/src/services/aiService.js` (and removed unused `frontend/src/App.css`)
+- **Docs:** `WORKLOG.md`
 
 ## APIs implemented or consumed
 - `GET /health` & `GET /api/health`
 - `POST /api/auth/login`, `POST /api/auth/register`
-- `GET /api/users/me`, `PATCH /api/users/me`, `GET /api/users` (Admin)
-- `GET /api/departments`, `POST /api/departments` (Admin), `PATCH /api/departments/{department_id}` (Admin)
-- `POST /api/ai/analyze` (authenticated — matches `frontend/src/services/aiService.js`)
-- `POST /api/tickets`, `GET /api/tickets/my`, `GET /api/tickets`, `GET /api/tickets/{ticket_id}`
-- `PATCH /api/tickets/{ticket_id}/assign`, `POST /api/tickets/{ticket_id}/updates`, `POST /api/tickets/{ticket_id}/feedback`
+- `GET /api/users/me`, `PATCH /api/users/me`, `GET /api/users`
+- `GET /api/departments`, `POST /api/departments`, `PATCH /api/departments/{department_id}`
+- `POST /api/ai/analyze` (including `urgent_help_required` + `emergency_resources`) & `POST /api/triage`
+- `POST /api/tickets`, `GET /api/tickets/my`, `GET /api/tickets`, `GET /api/tickets/{ticket_id}`, `PATCH /api/tickets/{ticket_id}/assign`, `POST /api/tickets/{ticket_id}/updates`, `POST /api/tickets/{ticket_id}/feedback`
 - `GET /api/notifications/my`, `PATCH /api/notifications/{notification_id}/read`
 - `GET /api/analytics/summary`
-- Legacy/Compass endpoints kept active: `POST /api/triage`, `GET /api/services`, `GET /api/safety-resources`, `POST /api/referrals`, `GET /api/referrals`, `GET /api/referrals/{id}`, `PATCH /api/demo/referrals/{id}/status`
 
 ## Current blockers
-- Ready to connect to a live **Supabase / PostgreSQL** `DATABASE_URL` and `GEMINI_API_KEY` in `backend/.env` once keys are added; runs locally via SQLAlchemy + SQLite out of the box in the meantime.
+- None. Both local FastAPI backend (`:8000`) and Vite frontend (`:5173`) build and run cleanly. Live cloud PostgreSQL (`DATABASE_URL`) and `GEMINI_API_KEY` only need to be dropped into `backend/.env` when deploying or testing with live keys.
 
 ## Remaining tasks
-- Merge PR into `dev`, paste `DATABASE_URL` (Supabase/Postgres) + `GEMINI_API_KEY` into `.env` during deployment/integration, and test end-to-end with `frontend/` (`VITE_USE_MOCK_API=false`).
+- Merge `feat/ui-polish` PR into `dev` and run final demo rehearsal before the pitch.
 
 ## Next planned work
-- Coordinate with Rutvik (Student 5) to verify `frontend/` ↔ `backend/` integration across Student, Staff, and Admin portals.
+- Merge `dev` into `main` once the team finishes final demo checks.

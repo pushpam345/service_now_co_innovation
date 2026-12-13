@@ -101,7 +101,7 @@ export default function AdminDashboard() {
         <StatCard label="Pending" value={loading ? '—' : metrics.pending} note="Assigned, in progress, or awaiting reply" icon={Clock3} tone="blue" />
         <StatCard label="Resolved" value={loading ? '—' : metrics.resolved} note="Resolved or closed requests" icon={CheckCircle2} tone="rose" />
         {!USE_MOCK_API && (
-          <StatCard label="Overdue SLA" value={loading ? '—' : (metrics.overdue ?? 0)} note="Past configurable demo SLA target" icon={AlertTriangle} tone="rose" />
+          <StatCard label="Overdue SLA" value={loading ? '—' : (metrics.overdue ?? 0)} note="Past configurable SLA target" icon={AlertTriangle} tone="rose" />
         )}
       </div>
 

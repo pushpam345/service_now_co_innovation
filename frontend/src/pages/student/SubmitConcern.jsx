@@ -18,6 +18,7 @@ import {
 import PageHeading from '../../components/common/PageHeading';
 import Notice from '../../components/common/Notice';
 import { useAppData } from '../../context/AppDataContext';
+import { USE_MOCK_API } from '../../services/config';
 
 const examples = [
   'I have not received my scholarship and my exam registration is blocked.',
@@ -136,7 +137,7 @@ export default function SubmitConcern() {
               </span>
 
               <span className="privacy-note">
-                <LockKeyhole size={14} /> Local demo workspace
+                <LockKeyhole size={14} /> {USE_MOCK_API ? 'Local demo workspace' : 'Protected student intake'}
               </span>
             </div>
 

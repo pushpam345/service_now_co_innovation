@@ -7,7 +7,7 @@ const WELCOME_MESSAGE = {
   id: 'welcome',
   role: 'companion',
   content:
-    "Hi! I'm the CampusFlow Wellbeing Companion. Share what's on your mind — study stress, exam pressure, or campus life — and we can work through it one step at a time.",
+    "Hi! I'm the CampusFlow Wellbeing Companion. Share what's on your mind, like study stress, exam pressure, or campus life, and we can work through it one step at a time.",
 };
 
 export default function CompanionWidget() {

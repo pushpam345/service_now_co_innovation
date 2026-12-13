@@ -235,8 +235,8 @@ export default function AppShell() {
           </div>
 
           <div className="topbar__right">
-            <span className="demo-indicator">
-              <span /> {USE_MOCK_API ? 'Prototype workspace' : 'Connected support'}
+            <span className={`demo-indicator ${USE_MOCK_API ? '' : 'demo-indicator--live'}`}>
+              <span /> {USE_MOCK_API ? 'Prototype workspace' : 'Support online'}
             </span>
 
             <button
@@ -271,7 +271,7 @@ export default function AppShell() {
         <footer className="app-footer">
           <span>CampusFlow</span>
           <span>Student support, made easier.</span>
-          <span><Activity size={13} /> {USE_MOCK_API ? 'Demo environment' : 'Live portal'}</span>
+          <span><Activity size={13} /> {USE_MOCK_API ? 'Demo environment' : 'System operational'}</span>
         </footer>
         <CompanionWidget />
       </main>

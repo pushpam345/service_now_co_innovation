@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import BrandMark from '../common/BrandMark';
+import { USE_MOCK_API } from '../../services/config';
 import { useAuth } from '../../context/AuthContext';
 import { initials } from '../../utils/format';
 import { normalizeRole } from '../../utils/roles';
@@ -93,7 +94,7 @@ export default function StaffAdminShell() {
           <div className="ops-topbar__identity"><span className={`ops-role-pill ops-role-pill--${role.toLowerCase()}`}>{role === 'ADMIN' ? 'Administrator' : 'Staff'}</span><span className="ops-topbar__name">{user?.name}</span><span className="ops-avatar ops-avatar--top">{initials(user?.name)}</span></div>
         </header>
         <div className="ops-content" key={location.pathname}><Outlet /></div>
-        <footer className="ops-footer"><span>CampusFlow</span><span>{role === 'ADMIN' ? 'Support operations workspace' : 'Staff support workspace'}</span><span>Role-restricted access</span></footer>
+        <footer className="ops-footer"><span>CampusFlow</span><span>{role === 'ADMIN' ? 'Support operations workspace' : 'Staff support workspace'}</span><span>{USE_MOCK_API ? 'Prototype mode · Role-restricted access' : 'System operational · Role-restricted access'}</span></footer>
       </main>
     </div>
   );
