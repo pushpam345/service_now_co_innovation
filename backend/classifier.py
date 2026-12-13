@@ -54,7 +54,7 @@ def _analyze_with_gemini(message: str) -> StudentAnalysis:
     if client is None:
         raise RuntimeError("Gemini client unavailable or GEMINI_API_KEY not set")
 
-    model_name = os.getenv("GEMINI_MODEL", "gemini-2.5-flash-lite")
+    model_name = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
     prompt = f"""
     You are an AI student support intake assistant.
