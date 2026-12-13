@@ -12,7 +12,7 @@
 - Implemented ticket, department, notification, and analytics endpoints consumed by the React frontend.
 - Completed final frontend polish and safety UI pass on `feat/ui-polish` (preserving Jahnavi's `motion` animations):
   - Connected backend `urgent_help_required` / `emergency_resources` payload to a dedicated **Immediate Human Support** card in `AIAnalysis.jsx` (and matching demo fallback in `aiService.js`).
-  - Updated `AppShell.jsx` topbar & footer to reflect **`Live FastAPI backend`** when connected (`!USE_MOCK_API`) instead of always showing `Prototype workspace`.
+  - Updated `AppShell.jsx` topbar & footer to show **`Support online`** / **`System operational`** when connected to the live backend (`!USE_MOCK_API`) instead of `Prototype workspace`.
   - Unified leftover green hero/button/active-link hex values in `index.css` into the navy/sage theme, raised muted text contrast & nav legibility, added tactile `:active` button feedback + `prefers-reduced-motion` support, and removed decorative em dashes (`—`).
 
 ## Files changed
