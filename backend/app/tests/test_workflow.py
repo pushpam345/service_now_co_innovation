@@ -325,6 +325,86 @@ def test_edge_cases_expired_jwt_ai_failure_and_empty_analytics(tmp_path: Path, m
         assert count_after_rollback == 0
 
 
+def test_admin_staff_registration_and_login(tmp_path: Path):
+    client = _make_client(tmp_path)
+    student_token, _ = _login(client, "student@unicare.edu", "Student@123")
+    staff_token, _ = _login(client, "staff@unicare.edu", "Staff@123")
+    admin_token, _ = _login(client, "admin@unicare.edu", "Admin@123")
+
+    payload = {
+        "name": "Priya Nair",
+        "email": "priya.nair@campusflow.edu",
+        "password": "StaffPassword123!",
+        "phone": "+91 98765 00001",
+        "department_key": "academic_affairs",
+        "staff_title": "Academic Advisor",
+        "role": "STAFF",
+    }
+
+    # Non-admins (student and staff) are forbidden (403)
+    assert client.post(
+        "/api/users/staff",
+        headers={"Authorization": f"Bearer {student_token}"},
+        json=payload,
+    ).status_code == 403
+    assert client.post(
+        "/api/users/staff",
+        headers={"Authorization": f"Bearer {staff_token}"},
+        json=payload,
+    ).status_code == 403
+
+    # Admin successfully creates staff member (201)
+    created_res = client.post(
+        "/api/users/staff",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        json=payload,
+    )
+    assert created_res.status_code == 201, created_res.text
+    created_user = created_res.json()["user"]
+    assert created_user["email"] == "priya.nair@campusflow.edu"
+    assert created_user["role"] == "STAFF"
+    assert created_user["department_key"] == "academic_affairs"
+    assert created_user["staffTitle"] == "Academic Advisor"
+    assert created_user["phone"] == "+91 98765 00001"
+
+    # Duplicate email rejected (400)
+    dup_res = client.post(
+        "/api/users/staff",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        json=payload,
+    )
+    assert dup_res.status_code == 400
+
+    # Invalid department rejected (400)
+    bad_dept = client.post(
+        "/api/users/staff",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        json={**payload, "email": "other.staff@campusflow.edu", "department_key": "nonexistent"},
+    )
+    assert bad_dept.status_code == 400
+
+    # Newly registered staff member can log in and access their department queue
+    new_staff_token, new_staff_user = _login(client, "priya.nair@campusflow.edu", "StaffPassword123!")
+    assert new_staff_user["role"] == "STAFF"
+    assert new_staff_user["department_key"] == "academic_affairs"
+
+    queue_res = client.get(
+        "/api/tickets",
+        headers={"Authorization": f"Bearer {new_staff_token}"},
+    )
+    assert queue_res.status_code == 200
+    tickets = queue_res.json()["tickets"]
+    assert all(t["department_key"] == "academic_affairs" for t in tickets)
+
+    # Admin directory reflects new staff member under STAFF filter
+    staff_dir = client.get(
+        "/api/users?role=STAFF",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert staff_dir.status_code == 200
+    assert any(u["email"] == "priya.nair@campusflow.edu" for u in staff_dir.json()["users"])
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         p = Path(tmp)
@@ -332,4 +412,6 @@ if __name__ == "__main__":
         test_full_student_to_staff_multi_concern_lifecycle_and_analytics(p / "1")
         (p / "2").mkdir()
         test_edge_cases_expired_jwt_ai_failure_and_empty_analytics(p / "2")
+        (p / "3").mkdir()
+        test_admin_staff_registration_and_login(p / "3")
     print("test_workflow.py PASSED!")

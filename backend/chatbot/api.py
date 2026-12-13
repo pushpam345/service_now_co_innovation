@@ -1,4 +1,4 @@
-"""FastAPI APIRouter for the Compass AI Wellbeing Companion."""
+"""FastAPI APIRouter for the CampusFlow Wellbeing Companion."""
 
 from __future__ import annotations
 

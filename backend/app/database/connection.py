@@ -234,7 +234,7 @@ def init_db() -> None:
             ),
             User(
                 id="admin-demo-001",
-                name="UniCare Administrator",
+                name="CampusFlow Administrator",
                 email="admin@unicare.edu",
                 password_hash=hash_password("Admin@123"),
                 role="ADMIN",
@@ -319,7 +319,7 @@ def init_db() -> None:
 
             db.add_all([
                 TicketUpdate(id="u248-1", ticket_id="ticket-demo-248", title="Concern submitted", message="Your concern was received and recorded.", actor="You", old_status=None, new_status="OPEN", kind="created", created_at=_days_ago(4, 11)),
-                TicketUpdate(id="u248-2", ticket_id="ticket-demo-248", title="Assigned to Finance Office", message="Your request has been routed to the Finance Office.", actor="UniCare routing", old_status="OPEN", new_status="ASSIGNED", kind="assigned", created_at=_days_ago(3, 9)),
+                TicketUpdate(id="u248-2", ticket_id="ticket-demo-248", title="Assigned to Finance Office", message="Your request has been routed to the Finance Office.", actor="CampusFlow routing", old_status="OPEN", new_status="ASSIGNED", kind="assigned", created_at=_days_ago(3, 9)),
                 TicketUpdate(id="u248-3", ticket_id="ticket-demo-248", title="Review in progress", message="The team is checking the scholarship disbursement record.", actor="Finance Support Desk", old_status="ASSIGNED", new_status="IN_PROGRESS", kind="update", created_at=_days_ago(1, 14)),
                 TicketUpdate(id="u231-1", ticket_id="ticket-demo-231", title="Concern submitted", message="Your concern was received and recorded.", actor="You", old_status=None, new_status="OPEN", kind="created", created_at=_days_ago(7, 13)),
                 TicketUpdate(id="u231-2", ticket_id="ticket-demo-231", title="More information requested", message="Please share a screenshot or the exact message shown on the registration page.", actor="Academic Support Desk", old_status="IN_PROGRESS", new_status="WAITING_FOR_STUDENT", kind="request", created_at=_days_ago(2, 16)),

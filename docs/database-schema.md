@@ -1,4 +1,4 @@
-# UniCare AI — Database Schema
+# CampusFlow — Database Schema
 
 **Owner:** Abdul Wasay (Student 2)  
 **ORM & Engine:** SQLAlchemy 2.0 (`backend/app/models/entities.py`, `backend/app/database/session.py`) supporting **PostgreSQL (Supabase / Neon)** via `DATABASE_URL` and automatic zero-config SQLite (`backend/unicare_demo.db`) for local development.  

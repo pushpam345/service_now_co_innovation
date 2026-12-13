@@ -1,4 +1,4 @@
-# UniCare AI — API Contract
+# CampusFlow — API Contract
 
 **Primary Owner:** Student 5 (Workflow, Routing, Assignment & Integration)
 **Reviewers:** Student 1 (AI Module), Student 2 (Backend Foundation & Auth), Students 3 & 4 (Frontend)
@@ -87,6 +87,11 @@ Authenticated. Updates caller's own `name`, `phone`, `programme`, `year`, `depar
 ### `GET /api/users` *(Admin only)*
 Optional query params: `?role=STAFF&department_key=finance`.
 Returns `{ "users": [ ... ] }` including real database `open_tickets` count per staff member.
+
+### `POST /api/users/staff` *(Admin only)*
+Registers a new `STAFF` or `ADMIN` user with bcrypt password hashing, email uniqueness validation, and active department validation (`department_key` required for `STAFF`).
+- **Request:** `{ "name": "...", "email": "...", "password": "min 8 chars", "phone": "...", "department_key": "finance", "staff_title": "Student Support Officer", "role": "STAFF" }`
+- **Response (`201`):** `{ "user": { ... } }`
 
 ### `PATCH /api/users/{user_id}` *(Admin only)*
 Updates `role`, `department_key` (validated against active departments), `is_active`, or `staff_title`.

@@ -7,7 +7,7 @@ load_dotenv(BASE_DIR / ".env")
 
 
 class Settings:
-    PROJECT_NAME: str = "UniCare AI / Compass API"
+    PROJECT_NAME: str = "CampusFlow API"
     VERSION: str = "2.0.0"
     BASE_DIR: Path = BASE_DIR
     _DEFAULT_DB_PATH: Path = BASE_DIR / "unicare_demo.db"
