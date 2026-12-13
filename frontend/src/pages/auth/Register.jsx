@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ShieldCheck, Sparkles } from 'lucide-react';
 import BrandMark from '../../components/common/BrandMark';
 import Notice from '../../components/common/Notice';
 import { useAuth } from '../../context/AuthContext';
@@ -34,7 +34,7 @@ export default function Register() {
     <main className="auth-page auth-page--register">
       <section className="auth-story auth-story--register">
         <div className="auth-story__top"><BrandMark /></div>
-        <div className="auth-story__content"><span className="story-kicker">YOUR CAMPUS, WITH YOU</span><h1>A little clarity<br />can make a<br /><em>big difference.</em></h1><p>Create your student account to submit concerns, review AI recommendations, and track university support requests.</p><div className="register-note"><span>✳</span><div><strong>You stay in control.</strong><small>Review every recommendation before a request is created.</small></div></div></div>
+        <div className="auth-story__content"><span className="story-kicker"><Sparkles size={14} /> YOUR CAMPUS, WITH YOU</span><h1>A little clarity<br />can make a<br /><em>big difference.</em></h1><p>Create your student account to submit concerns, review AI recommendations, and track university support requests.</p><div className="register-note"><span>✳</span><div><strong>You stay in control.</strong><small>Review every recommendation before a request is created.</small></div></div></div>
         <div className="auth-story__bottom"><span>UniCare AI · Student support</span><span>02 · CREATE ACCOUNT</span></div>
       </section>
       <section className="auth-form-side">
@@ -45,11 +45,11 @@ export default function Register() {
           {error && <Notice kind="error">{error}</Notice>}
           <form className="auth-form" onSubmit={handleSubmit}>
             <div className="form-grid form-grid--two">
-              <div className="form-field form-field--span"><label className="field-label" htmlFor="name">Full name</label><input id="name" className="text-input" value={form.name} onChange={update('name')} required placeholder="Your name" /></div>
+              <div className="form-field"><label className="field-label" htmlFor="name">Full name</label><input id="name" className="text-input" value={form.name} onChange={update('name')} required placeholder="Your name" /></div>
+              <div className="form-field"><label className="field-label" htmlFor="student-id">Student ID</label><input id="student-id" className="text-input" value={form.studentId} onChange={update('studentId')} placeholder="Your ID (optional)" /></div>
               <div className="form-field form-field--span"><label className="field-label" htmlFor="reg-email">Student email</label><input id="reg-email" className="text-input" type="email" autoComplete="email" spellCheck={false} value={form.email} onChange={update('email')} required placeholder="you@university.edu" /></div>
-              <div className="form-field"><label className="field-label" htmlFor="student-id">Student ID</label><input id="student-id" className="text-input" value={form.studentId} onChange={update('studentId')} placeholder="Your ID" /></div>
+              <div className="form-field"><label className="field-label" htmlFor="programme">Programme / department</label><input id="programme" className="text-input" value={form.programme} onChange={update('programme')} placeholder="e.g. B.E. Computer Science" /></div>
               <div className="form-field"><label className="field-label" htmlFor="year">Year of study</label><select id="year" className="text-input" value={form.year} onChange={update('year')}><option>1st year</option><option>2nd year</option><option>3rd year</option><option>4th year</option><option>Postgraduate</option></select></div>
-              <div className="form-field form-field--span"><label className="field-label" htmlFor="programme">Programme / department</label><input id="programme" className="text-input" value={form.programme} onChange={update('programme')} placeholder="e.g. B.E. Computer Science" /></div>
               <div className="form-field"><label className="field-label" htmlFor="reg-password">Password</label><input id="reg-password" className="text-input" type="password" value={form.password} onChange={update('password')} required minLength={8} placeholder="At least 8 characters" /></div>
               <div className="form-field"><label className="field-label" htmlFor="confirm-password">Confirm password</label><input id="confirm-password" className="text-input" type="password" value={form.confirmPassword} onChange={update('confirmPassword')} required minLength={8} placeholder="Repeat password" /></div>
             </div>

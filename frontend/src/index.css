@@ -536,18 +536,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .back-link { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 22px; color: #72867a; font-size: 10px; font-weight: 750; }
 .back-link:hover { color: #315c49; }
 .auth-form-wrap--wide { max-width: 480px; }
-.auth-page--register .auth-story__content { padding-bottom: 40px; }
+.auth-page--register .auth-form-side { padding: 26px clamp(28px,5vw,75px); }
+.auth-page--register .auth-story__content { padding: 30px 0 40px; }
+.auth-page--register .auth-story__content > p { max-width: 410px; }
 .auth-story--register h1 { font-size: clamp(43px,5vw,62px); }
-.register-note { display: flex; align-items: flex-start; gap: 10px; max-width: 330px; padding: 12px 14px; margin-top: 30px; border: 1px solid rgba(233,242,221,.16); border-radius: 12px; background: rgba(255,255,255,.05); }
+.register-note { display: flex; align-items: flex-start; gap: 10px; max-width: 340px; padding: 12px 14px; margin-top: 26px; border: 1px solid rgba(233,242,221,.16); border-radius: 12px; background: rgba(255,255,255,.05); }
 .register-note > span { color: #dfc57b; font-size: 18px; }
 .register-note strong, .register-note small { display: block; }
-.register-note strong { color: #e9f0e1; font-size: 10px; }
-.register-note small { margin-top: 4px; color: #a5beb0; font-size: 9px; line-height: 1.5; }
-.auth-form-wrap--wide .auth-heading { margin-bottom: 18px; }
+.register-note strong { color: #e9f0e1; font-size: 11px; }
+.register-note small { margin-top: 4px; color: #a5beb0; font-size: 11px; line-height: 1.5; }
+.auth-form-wrap--wide .back-link { margin-bottom: 14px; }
+.auth-form-wrap--wide .auth-heading { margin-bottom: 16px; }
 .auth-form-wrap--wide .auth-heading h2 { font-size: 27px; }
-.auth-form-wrap--wide .auth-form { gap: 8px; }
-.auth-form-wrap--wide .text-input { min-height: 40px; }
-.auth-form-wrap--wide .auth-switch { margin-top: 15px; }
+.auth-form-wrap--wide .auth-form { gap: 10px; }
+.auth-form-wrap--wide .form-grid { gap: 11px 12px; }
+.auth-form-wrap--wide .text-input { min-height: 41px; }
+.auth-form-wrap--wide .auth-switch { margin-top: 14px; }
+.auth-form-wrap--wide .auth-security { margin-top: 12px; }
 
 /* Responsive */
 @media (max-width: 1120px) {
