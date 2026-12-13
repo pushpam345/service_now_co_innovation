@@ -72,7 +72,7 @@ export default function StaffLogin({ expectedRole = 'STAFF' }) {
 
           <form className="ops-login__fields" onSubmit={handleSubmit}>
             <label className="field-label" htmlFor="work-email">{expectedRole === 'ADMIN' ? 'Administrator email' : 'Staff email'}</label>
-            <input id="work-email" className="text-input" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
+            <input id="work-email" className="text-input" type="email" autoComplete="username" spellCheck={false} placeholder={expectedRole === 'ADMIN' ? 'admin@unicare.edu' : 'staff@unicare.edu'} value={email} onChange={(event) => setEmail(event.target.value)} required />
             <label className="field-label" htmlFor="work-password">Password</label>
             <input id="work-password" className="text-input" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
             <button type="submit" className="button button--primary button--wide" disabled={loading}>

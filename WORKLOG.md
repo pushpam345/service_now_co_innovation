@@ -12,12 +12,12 @@
 - Implemented ticket, department, notification, and analytics endpoints consumed by the React frontend.
 - Completed final frontend polish and safety UI pass on `feat/ui-polish` (preserving Jahnavi's `motion` animations):
   - Connected backend `urgent_help_required` / `emergency_resources` payload to a dedicated **Immediate Human Support** card in `AIAnalysis.jsx` (and matching demo fallback in `aiService.js`).
-  - Updated `AppShell.jsx` topbar & footer to show **`Support online`** / **`System operational`** when connected to the live backend (`!USE_MOCK_API`) instead of `Prototype workspace`.
-  - Unified leftover green hero/button/active-link hex values in `index.css` into the navy/sage theme, raised muted text contrast & nav legibility, added tactile `:active` button feedback + `prefers-reduced-motion` support, and removed decorative em dashes (`—`).
+  - Updated `AppShell.jsx` & `StaffAdminShell.jsx` status text to show **`Support online`** / **`System operational`** when connected to the live backend (`!USE_MOCK_API`).
+  - Kept the team's original layout, colors, and `motion` animations intact while adding tactile `:active` feedback, `prefers-reduced-motion` support, WCAG text contrast tweaks, Login hero spacing so `.story-orbit` never overlaps the paragraph, form `spellCheck={false}` / `aria-live` accessibility, and removing unused `App.css` + decorative em dashes (`—`).
 
 ## Files changed
 - **Backend (`feature/backend-auth-database`):** `backend/main.py`, `backend/app/**`, `backend/safety.py`, `backend/fallback.py`, `backend/classifier.py`, `backend/router.py`, `backend/referrals.py`, `backend/requirements.txt`, `backend/.env.example`, `backend/test_api.py`, `docs/architecture.md`, `docs/database-schema.md`
-- **Frontend polish (`feat/ui-polish`):** `frontend/src/index.css`, `frontend/src/components/layout/AppShell.jsx`, `frontend/src/pages/student/AIAnalysis.jsx`, `frontend/src/pages/student/StudentDashboard.jsx`, `frontend/src/pages/auth/Login.jsx`, `frontend/src/pages/auth/Register.jsx`, `frontend/src/services/aiService.js`
+- **Frontend polish (`feat/ui-polish`):** `frontend/src/index.css`, `frontend/src/components/layout/AppShell.jsx`, `frontend/src/components/layout/StaffAdminShell.jsx`, `frontend/src/components/common/Notice.jsx`, `frontend/src/pages/student/AIAnalysis.jsx`, `frontend/src/pages/student/StudentDashboard.jsx`, `frontend/src/pages/auth/Login.jsx`, `frontend/src/pages/auth/StaffLogin.jsx`, `frontend/src/pages/auth/Register.jsx`, `frontend/src/services/aiService.js` (and removed unused `frontend/src/App.css`)
 - **Docs:** `WORKLOG.md`
 
 ## APIs implemented or consumed

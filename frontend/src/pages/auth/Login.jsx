@@ -88,7 +88,7 @@ export default function Login() {
 
           <form className="auth-form" onSubmit={handleSubmit}>
             <label className="field-label" htmlFor="email">Student email</label>
-            <input id="email" className="text-input" type="email" autoComplete="username" placeholder="you@university.edu" value={email} onChange={(event) => setEmail(event.target.value)} required />
+            <input id="email" className="text-input" type="email" autoComplete="username" spellCheck={false} placeholder="you@university.edu" value={email} onChange={(event) => setEmail(event.target.value)} required />
 
             <div className="field-label-row">
               <label className="field-label" htmlFor="password">Password</label>

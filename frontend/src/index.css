@@ -485,11 +485,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .auth-story::before { position: absolute; right: -180px; bottom: -170px; width: 530px; height: 530px; border: 1px solid rgba(234,242,222,.13); border-radius: 50%; content: ''; }
 .auth-story::after { position: absolute; right: -100px; bottom: -90px; width: 370px; height: 370px; border: 1px solid rgba(234,242,222,.1); border-radius: 50%; content: ''; }
 .auth-story__top, .auth-story__content, .auth-story__bottom { position: relative; z-index: 1; }
-.auth-story__content { width: 100%; max-width: 520px; margin: auto 0; padding: 45px 0 70px; }
+.auth-story__content { width: 100%; max-width: 520px; margin: auto 0; padding: 36px 0 165px; }
 .story-kicker { display: inline-flex; align-items: center; gap: 7px; color: #c8dcb7; font-size: 9px; font-weight: 850; letter-spacing: .14em; }
-.auth-story h1 { margin: 21px 0 14px; color: #f8f8ef; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(43px,5.2vw,69px); font-weight: 500; letter-spacing: -.055em; line-height: .99; }
+.auth-story h1 { margin: 21px 0 14px; color: #f8f8ef; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(43px,5.2vw,69px); font-weight: 500; letter-spacing: -.055em; line-height: .99; text-wrap: balance; }
 .auth-story h1 em { color: #d7e6b9; font-weight: 500; }
-.auth-story__content > p { max-width: 410px; margin: 0; color: #b2c8bc; font-size: 12px; line-height: 1.85; }
+.auth-story__content > p { max-width: 390px; margin: 0; color: #b2c8bc; font-size: 12px; line-height: 1.85; }
 .auth-story__bottom { display: flex; justify-content: space-between; gap: 14px; color: #78988a; font-size: 8px; letter-spacing: .07em; }
 .auth-story__bottom > span:last-child { color: #94ad9e; font-weight: 800; }
 .story-orbit { position: absolute; right: -10px; bottom: -38px; width: 220px; height: 180px; opacity: .95; }
@@ -1514,6 +1514,38 @@ td {
   font-weight: 600;
   line-height: 1.5;
 }
+
+/* Readability & tactile polish (preserving original palette and compact sidebar) */
+.stat-card > strong,
+.ops-stat > strong,
+.ops-workload-card__split strong,
+.ops-table {
+  font-variant-numeric: tabular-nums;
+}
+
+.portal-card:active,
+.ticket-card:active,
+.ops-table__open:active,
+.icon-button:active,
+.ops-signout:active,
+.example-chip:active {
+  transform: scale(0.98);
+}
+
+.portal-card__role { font-size: 11px; }
+.portal-card__description { font-size: 13px; color: #5E6A63; }
+.portal-card__action { font-size: 12.5px; }
+.portal-select__note,
+.portal-select__footer { font-size: 11.5px; color: #67736C; }
+
+.ops-nav__link { font-size: 12.5px; }
+.ops-table th { font-size: 11px; color: #65726B; }
+.ops-table td,
+.ops-table__id { font-size: 12.5px; }
+.ops-table__title { font-size: 11.5px; color: #65726B; }
+.ticket-card p { font-size: 12.5px; color: #5C6862; }
+.ticket-card__meta,
+.ticket-card__foot { font-size: 11.5px; color: #69756E; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
